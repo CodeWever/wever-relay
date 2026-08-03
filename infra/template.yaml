@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Proposed Wever Relay AWS boundary. Not deployed.
+Parameters:
+  DatabaseUrlParameterName:
+    Type: String
+    Default: /wever-relay/database-url
+    NoEcho: true
+  EmbeddingModel:
+    Type: String
+    Default: pending-selection
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    Timeout: 15
+    MemorySize: 512
+    Environment:
+      Variables:
+        AWS_REGION_NAME: us-west-2
+        EVIDENCE_BUCKET_NAME: !Ref EvidenceBucket
+        DATABASE_URL_PARAMETER_NAME: !Ref DatabaseUrlParameterName
+        EMBEDDING_MODEL: !Ref EmbeddingModel
+        LOG_LEVEL: info
+Resources:
+  RelayApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: wever-relay-api
+      StageName: demo
+      TracingEnabled: true
+  RelayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: wever-relay-api
+      CodeUri: ../dist/apps/api/
+      Handler: src/handler.handler
+      LoggingConfig:
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: WARN
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref EvidenceBucket
+        - Statement:
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/wever-relay/database-url
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RelayApi
+            Path: /{proxy+}
+            Method: ANY
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub wever-relay-evidence-${AWS::AccountId}-${AWS::Region}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      VersioningConfiguration: { Status: Enabled }
+      ObjectLockEnabled: true
+      ObjectLockConfiguration:
+        ObjectLockEnabled: Enabled
+        Rule:
+          DefaultRetention: { Mode: GOVERNANCE, Days: 30 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-noncurrent-demo-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 90 }
+  RelayLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    Properties:
+      LogGroupName: /aws/lambda/wever-relay-api
+      RetentionInDays: 30
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${RelayApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/demo/
+  EvidenceBucketName:
+    Value: !Ref EvidenceBucket

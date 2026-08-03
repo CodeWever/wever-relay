@@ -1,0 +1,30 @@
+{
+  "name": "wever-relay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private local foundation for durable, auditable agent handoffs",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "demo": "node --import tsx apps/demo/src/run.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "build": "tsc -p tsconfig.build.json",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "verify": "npm run test && npm run typecheck && npm run lint && npm run build && npm run scan:secrets"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.32.0",
+    "@types/aws-lambda": "^8.10.152",
+    "@types/node": "^24.1.0",
+    "eslint": "^9.32.0",
+    "globals": "^16.3.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.38.0",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,21 @@
+export const ACTIVE_PROJECT_MEMORY_QUERY = `
+SELECT m.id, m.type, m.authority, m.content, m.reasoning, m.captured_at,
+       e.embedding <=> $2::VECTOR AS cosine_distance
+FROM memory_records AS m
+JOIN memory_embeddings AS e
+  ON e.project_id = m.project_id AND e.memory_id = m.id
+LEFT JOIN memory_supersessions AS s
+  ON s.project_id = m.project_id AND s.superseded_memory_id = m.id
+WHERE m.project_id = $1::UUID
+  AND e.project_id = $1::UUID
+  AND s.id IS NULL
+ORDER BY e.embedding <=> $2::VECTOR
+LIMIT $3
+`;
+
+export interface SqlExecutor { query<T>(sql: string, parameters: readonly unknown[]): Promise<readonly T[]> }
+
+export async function retrieveActiveProjectMemory<T>(db: SqlExecutor, projectId: string, embeddingLiteral: string, limit: number): Promise<readonly T[]> {
+  if (limit < 1 || limit > 100) throw new Error("Retrieval limit must be between 1 and 100");
+  return db.query<T>(ACTIVE_PROJECT_MEMORY_QUERY, [projectId, embeddingLiteral, limit]);
+}
