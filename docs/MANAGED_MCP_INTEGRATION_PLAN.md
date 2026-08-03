@@ -10,6 +10,8 @@ Use OAuth where practical because CockroachDB recommends its short-lived tokens 
 
 Create a narrow CockroachDB identity later. Begin with read-only access to views that expose only project-bound handoff data needed by the demo. If write functionality is required for acknowledgment, expose a narrowly controlled stored operation or separate application endpoint instead of granting broad SQL write access. Never use the administrative SQL user as the agent identity.
 
+The application runtime identity `wever_relay_app` is not automatically the Managed MCP identity. MCP should use a separate read-only identity or equivalent scoped authorization so an agent cannot inherit application write privileges.
+
 ## Safe tool workflow
 
 1. Agent B receives an authenticated project ID and packet ID from Relay.

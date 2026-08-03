@@ -9,7 +9,9 @@ LEFT JOIN memory_supersessions AS s
 WHERE m.project_id = $1::UUID
   AND e.project_id = $1::UUID
   AND s.id IS NULL
-ORDER BY e.embedding <=> $2::VECTOR
+  AND m.type != 'proposed_next_step'
+  AND (m.type != 'authorized_next_step' OR m.authority IN ('approved', 'mandated'))
+ORDER BY e.embedding <=> $2::VECTOR, m.captured_at DESC, m.id ASC
 LIMIT $3
 `;
 

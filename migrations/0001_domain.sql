@@ -1,4 +1,9 @@
-BEGIN;
+-- Apply only to the selected empty wever_relay database. CockroachDB schema
+-- changes run as individual implicit transactions. Do not wrap this file in
+-- BEGIN/COMMIT. IF NOT EXISTS checks names only, not object definitions, so
+-- the live runbook requires a clean preflight and post-apply SHOW CREATE audit.
+USE wever_relay;
+SET search_path TO public;
 
 CREATE TYPE IF NOT EXISTS actor_kind AS ENUM ('human', 'agent', 'system');
 CREATE TYPE IF NOT EXISTS memory_type AS ENUM ('objective', 'decision', 'constraint', 'protected_asset', 'evidence', 'failed_approach', 'open_question', 'proposed_next_step', 'authorized_next_step');
@@ -6,6 +11,7 @@ CREATE TYPE IF NOT EXISTS authority_level AS ENUM ('observation', 'proposal', 'a
 CREATE TYPE IF NOT EXISTS provenance_kind AS ENUM ('human_instruction', 'agent_observation', 'tool_result', 'document');
 CREATE TYPE IF NOT EXISTS continuation_status AS ENUM ('pending', 'completed', 'failed');
 CREATE TYPE IF NOT EXISTS audit_event_type AS ENUM ('retrieval_requested', 'memory_retrieved', 'packet_created', 'packet_acknowledged', 'mcp_tool_called');
+CREATE TYPE IF NOT EXISTS packet_section AS ENUM ('objective', 'constraints', 'decisions', 'failed_approaches', 'evidence', 'open_questions', 'next_authorized_action');
 
 CREATE TABLE IF NOT EXISTS projects (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -95,7 +101,18 @@ CREATE TABLE IF NOT EXISTS memory_supersessions (
 -- Lifecycle status is derived rather than mutated, preserving append-only
 -- history while exposing active versus superseded state explicitly.
 CREATE VIEW IF NOT EXISTS memory_record_state AS
-SELECT m.*,
+SELECT m.id,
+       m.project_id,
+       m.session_id,
+       m.actor_id,
+       m.type,
+       m.authority,
+       m.content,
+       m.reasoning,
+       m.content_sha256,
+       m.provenance_type,
+       m.provenance_uri,
+       m.captured_at,
        CASE WHEN s.id IS NULL THEN 'active' ELSE 'superseded' END AS status,
        s.superseding_memory_id,
        s.reason AS supersession_reason,
@@ -120,17 +137,20 @@ CREATE TABLE IF NOT EXISTS continuation_requests (
   actor_id UUID NOT NULL,
   goal STRING NOT NULL CHECK (length(trim(goal)) > 0),
   goal_sha256 STRING NOT NULL CHECK (length(goal_sha256) = 64),
+  idempotency_key STRING NOT NULL CHECK (length(trim(idempotency_key)) > 0),
   status continuation_status NOT NULL DEFAULT 'pending',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   completed_at TIMESTAMPTZ NULL,
   FOREIGN KEY (project_id, actor_id) REFERENCES actors(project_id, id),
-  UNIQUE (project_id, id)
+  UNIQUE (project_id, id),
+  UNIQUE (project_id, idempotency_key)
 );
 
 CREATE TABLE IF NOT EXISTS continuation_packets (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id UUID NOT NULL REFERENCES projects(id),
   request_id UUID NOT NULL,
+  packet_content JSONB NOT NULL,
   packet_sha256 STRING NOT NULL CHECK (length(packet_sha256) = 64),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   FOREIGN KEY (project_id, request_id) REFERENCES continuation_requests(project_id, id),
@@ -142,7 +162,7 @@ CREATE TABLE IF NOT EXISTS packet_citations (
   project_id UUID NOT NULL,
   packet_id UUID NOT NULL,
   memory_id UUID NOT NULL,
-  section STRING NOT NULL,
+  section packet_section NOT NULL,
   ordinal INT4 NOT NULL CHECK (ordinal >= 0),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (project_id, packet_id, section, ordinal),
@@ -175,11 +195,16 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 
 CREATE INDEX IF NOT EXISTS memory_project_type_recency_idx ON memory_records (project_id, type, captured_at DESC);
+CREATE INDEX IF NOT EXISTS memory_project_recency_idx ON memory_records (project_id, captured_at DESC);
 CREATE INDEX IF NOT EXISTS memory_project_session_idx ON memory_records (project_id, session_id, captured_at);
 CREATE INDEX IF NOT EXISTS memory_project_authority_idx ON memory_records (project_id, authority, captured_at DESC);
+CREATE INDEX IF NOT EXISTS memory_project_hash_idx ON memory_records (project_id, content_sha256);
 CREATE INDEX IF NOT EXISTS supersession_project_new_idx ON memory_supersessions (project_id, superseding_memory_id);
 CREATE INDEX IF NOT EXISTS request_project_status_recency_idx ON continuation_requests (project_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS citation_project_memory_packet_idx ON packet_citations (project_id, memory_id, packet_id);
+CREATE UNIQUE INDEX IF NOT EXISTS packet_single_authorized_action_idx
+  ON packet_citations (project_id, packet_id)
+  WHERE section = 'next_authorized_action';
+CREATE INDEX IF NOT EXISTS audit_project_recency_idx ON audit_events (project_id, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS audit_project_type_recency_idx ON audit_events (project_id, type, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS audit_project_subject_idx ON audit_events (project_id, subject_id, occurred_at);
-
-COMMIT;

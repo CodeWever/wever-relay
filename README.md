@@ -2,7 +2,7 @@
 
 Wever Relay is durable project memory for AI work across sessions and agent handoffs. It records attributable, append-only memories and produces a narrowly relevant continuation packet whose claims cite source memory IDs.
 
-> Status: private local foundation, created August 2, 2026. It is not deployed or published. Live CockroachDB persistence, CockroachDB Cloud Managed MCP, distributed vector indexing, AWS Lambda, and Amazon S3 have not been connected or functionally verified.
+> Status: private local foundation, created August 2, 2026. It is not deployed or published. David manually reported that the empty live database has vector indexing enabled, but Codex has not connected to it. Live CockroachDB persistence, CockroachDB Cloud Managed MCP, distributed vector retrieval, AWS Lambda, and Amazon S3 have not been functionally verified.
 
 No pre-existing application code was incorporated. The repository has no Git remote.
 
@@ -30,7 +30,7 @@ npm run verify
 - `apps/demo`: executable local handoff scenario
 - `apps/api`: intentionally nonfunctional Lambda boundary that returns `501` until cloud persistence is connected
 - `apps/web`: restrained static flow scaffold with no fake controls
-- `migrations`: reproducible CockroachDB schema plus a separate operator-only vector setting
+- `migrations`: separately reviewed ordinary schema, vector-index, runtime-grant, and operator-contingency steps
 - `infra`: undeployed AWS SAM and proposed least-privilege IAM templates
 - `docs`: architecture, data, security, contest, MCP, AWS, and build records
 
@@ -40,7 +40,7 @@ Every retrieval is scoped to exactly one project. Superseded records remain audi
 
 ## Pending production work
 
-The 1536-dimension production embedding provider has not been selected or implemented. Migrations have not been executed. The Managed MCP connection, CockroachDB role, S3 evidence adapter, Lambda API implementation, public demo, deployment, repository publication, and demonstration video all remain pending. See [Architecture](docs/ARCHITECTURE.md) and [build log](docs/BUILD_LOG.md).
+The 1536-dimension production embedding provider has not been selected or implemented. Migrations have not been executed. The Managed MCP connection, CockroachDB role, S3 evidence adapter, Lambda API implementation, public demo, deployment, repository publication, and demonstration video all remain pending. See the [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), [architecture](docs/ARCHITECTURE.md), and [build log](docs/BUILD_LOG.md).
 
 ## License
 

@@ -10,9 +10,11 @@ Memory content, goals, evidence metadata, and model output are untrusted input. 
 
 Authority is structured data assigned by deterministic policy, never extracted from persuasive prose. Semantic similarity affects relevance only. Packet construction chooses the next action only from an active `authorized_next_step` record with approved or mandated authority. An LLM may suggest an action, but cannot manufacture authorization.
 
-Supersession is an append-only edge. Old records remain visible to audit, while active retrieval excludes them. Packet citations make every included claim traceable to a memory ID. Content and evidence SHA-256 hashes expose accidental or malicious mutation.
+Supersession is an append-only edge. Old records remain visible to audit, while active retrieval excludes them. Database constraints prevent self-links and duplicate outgoing replacements, while the domain service rejects longer cycles. Packet citations make every included claim traceable to a memory ID. Content and evidence SHA-256 hashes expose accidental or malicious mutation.
 
 No logs may contain credentials, full connection strings, OAuth tokens, evidence bytes, or unredacted sensitive memory. Structured logs should use IDs, operation names, outcome, latency, and hashes. Error responses must not echo backend values.
+
+Schema migration authority and runtime authority are separate. The planned `wever_relay_app` identity receives data access only, with no administrator membership, role management, cluster settings, object ownership, schema creation, delete, or grant option. Table-level update is limited to work-session and continuation-request state transitions and must be audited by the application.
 
 ## Principal threats
 

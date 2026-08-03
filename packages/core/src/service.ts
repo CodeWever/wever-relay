@@ -47,6 +47,17 @@ export class RelayService {
     this.requireMemory(input.projectId, input.supersededMemoryId);
     this.requireMemory(input.projectId, input.supersedingMemoryId);
     if (input.supersededMemoryId === input.supersedingMemoryId) throw new Error("A memory cannot supersede itself");
+    if (this.store.supersessions.some((link) => link.projectId === input.projectId && link.supersededMemoryId === input.supersededMemoryId)) throw new Error("A memory can be superseded only once");
+    let cursor = input.supersedingMemoryId;
+    const visited = new Set<string>();
+    while (cursor !== input.supersededMemoryId) {
+      if (visited.has(cursor)) throw new Error("Existing supersession graph contains a cycle");
+      visited.add(cursor);
+      const next = this.store.supersessions.find((link) => link.projectId === input.projectId && link.supersededMemoryId === cursor);
+      if (next === undefined) break;
+      cursor = next.supersedingMemoryId;
+    }
+    if (cursor === input.supersededMemoryId) throw new Error("Supersession cycles are forbidden");
     const link = { id: ids.next(), ...input, createdAt: now() };
     this.store.supersessions.push(link);
     return link;

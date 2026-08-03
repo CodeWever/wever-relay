@@ -25,6 +25,8 @@ The core owns authority checks, project scope, supersession, retrieval selection
 
 The CockroachDB package will implement transactional persistence using PostgreSQL-compatible access. Retrieval constrains both memory and vector index prefix to one project before ranking by cosine distance. The foundation includes the query boundary, but no live driver or connection.
 
+Application data transactions remain distinct from schema migration. CockroachDB DDL is applied as ordered individual implicit transactions, with ordinary schema, vector-index creation, and runtime grants in separate files. The runtime identity receives no DDL authority.
+
 Embedding providers return fixed-dimension vectors. Production storage is designed for 1536 dimensions, chosen as a broadly supported text-embedding dimension and fixed explicitly in the migration. Changing it requires a new migration, model versioning, and re-embedding plan. The local deterministic adapter is only 32 dimensions and is deliberately incompatible with claims of production verification.
 
 Evidence storage accepts bytes and returns a hash-addressed reference. The target S3 adapter will use encryption, versioning, Object Lock, project-prefixed object keys, and metadata containing the SHA-256 digest. The local adapter keeps bytes in process memory.
@@ -38,7 +40,7 @@ Managed MCP complements the application path. It gives an agent a visible, audit
 3. For continuation, create a request and audit event.
 4. Retrieve only active records with exact project prefix filtering, then rank relevant candidates semantically.
 5. Apply deterministic type and authority rules. Never infer approval from prose or similarity.
-6. Persist the packet, source citations, and audit event transactionally.
+6. Persist the packet content, content hash, source citations, and audit event transactionally.
 7. Return a typed packet. Record the receiver's explicit acknowledgment separately.
 
 ## Local slice
