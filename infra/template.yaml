@@ -1,91 +1,102 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Proposed Wever Relay AWS boundary. Not deployed.
+Description: Local review mirror for the proposed Wever Relay Lambda vertical slice. Not deployed.
 Parameters:
   DatabaseUrlParameterName:
     Type: String
     Default: /wever-relay/database-url
-    NoEcho: true
-  EmbeddingModel:
-    Type: String
-    Default: pending-selection
+  RetrievalLimit:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    MaxValue: 100
 Globals:
   Function:
     Runtime: nodejs22.x
     Architectures: [arm64]
-    Timeout: 15
+    Timeout: 60
     MemorySize: 512
     Environment:
       Variables:
-        AWS_REGION_NAME: us-west-2
-        EVIDENCE_BUCKET_NAME: !Ref EvidenceBucket
         DATABASE_URL_PARAMETER_NAME: !Ref DatabaseUrlParameterName
-        EMBEDDING_MODEL: !Ref EmbeddingModel
-        LOG_LEVEL: info
+        RETRIEVAL_LIMIT: !Ref RetrievalLimit
 Resources:
+  RelayExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wever-relay-lambda-runtime
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: wever-relay-lambda-runtime
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteOnlyRelayFunctionLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wever-relay-api:*
+              - Sid: ReadOnlyRelayDatabaseParameter
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DatabaseUrlParameterName}
+              - Sid: InvokeOnlyTitanEmbeddingsG1
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v1
   RelayApi:
     Type: AWS::Serverless::Api
     Properties:
       Name: wever-relay-api
       StageName: demo
-      TracingEnabled: true
+      TracingEnabled: false
+      Auth:
+        DefaultAuthorizer: AWS_IAM
   RelayFunction:
     Type: AWS::Serverless::Function
+    DependsOn: RelayLogGroup
     Properties:
       FunctionName: wever-relay-api
-      CodeUri: ../dist/apps/api/
-      Handler: src/handler.handler
+      CodeUri: ..
+      Handler: apps/api/src/handler.handler
+      Role: !GetAtt RelayExecutionRole.Arn
       LoggingConfig:
         LogFormat: JSON
         ApplicationLogLevel: INFO
         SystemLogLevel: WARN
-      Policies:
-        - S3CrudPolicy:
-            BucketName: !Ref EvidenceBucket
-        - Statement:
-            - Effect: Allow
-              Action: ssm:GetParameter
-              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/wever-relay/database-url
       Events:
-        Api:
+        Handoffs:
           Type: Api
           Properties:
             RestApiId: !Ref RelayApi
-            Path: /{proxy+}
-            Method: ANY
-  EvidenceBucket:
-    Type: AWS::S3::Bucket
-    DeletionPolicy: Retain
-    UpdateReplacePolicy: Retain
-    Properties:
-      BucketName: !Sub wever-relay-evidence-${AWS::AccountId}-${AWS::Region}
-      BucketEncryption:
-        ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
-      VersioningConfiguration: { Status: Enabled }
-      ObjectLockEnabled: true
-      ObjectLockConfiguration:
-        ObjectLockEnabled: Enabled
-        Rule:
-          DefaultRetention: { Mode: GOVERNANCE, Days: 30 }
-      PublicAccessBlockConfiguration:
-        BlockPublicAcls: true
-        BlockPublicPolicy: true
-        IgnorePublicAcls: true
-        RestrictPublicBuckets: true
-      LifecycleConfiguration:
-        Rules:
-          - Id: expire-noncurrent-demo-versions
-            Status: Enabled
-            NoncurrentVersionExpiration: { NoncurrentDays: 90 }
+            Path: /handoffs
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - apps/api/src/handler.ts
+        Minify: true
+        Sourcemap: false
+        Target: es2022
+        Format: esm
+        OutExtension:
+          - .js=.mjs
   RelayLogGroup:
     Type: AWS::Logs::LogGroup
     DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       LogGroupName: /aws/lambda/wever-relay-api
       RetentionInDays: 30
 Outputs:
   ApiUrl:
-    Value: !Sub https://${RelayApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/demo/
-  EvidenceBucketName:
-    Value: !Ref EvidenceBucket
+    Description: IAM-protected controlled deployment endpoint
+    Value: !Sub https://${RelayApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/demo/handoffs

@@ -74,3 +74,30 @@ David reported, but Codex did not independently verify, that `wever_relay` was e
 Exact live server version compatibility, DDL execution, composite constraints, multi-target grants, LOGIN identity workflow, vector-index creation, query-plan selection, vector retrieval, and schema-change job behavior remain unverified. The join and anti-join retrieval shape must pass live `EXPLAIN` before index use is claimed.
 
 No live database object, user, role, grant, cluster setting, AWS resource, credential, GitHub resource, remote, or external account was created, modified, or deleted.
+
+## August 14, 2026 production vertical slice
+
+Scope: local implementation and credential-free verification only. The operator supplied the verified live checkpoint for CockroachDB v26.2.5, the ordinary schema, and the Distributed Vector Index. Codex did not connect to CockroachDB, AWS, Managed MCP, GitHub, or any other external service, and did not change the verified live migration.
+
+Implemented the narrow production path from the IAM-authenticated Lambda handler through strict request validation, Amazon Titan Embeddings G1, CockroachDB persistence, project-prefixed cosine retrieval, packet construction and citations, acknowledgment, and four audit events. The PostgreSQL-wire adapter restarts full transactions for CockroachDB SQLSTATE `40001` errors. External calls are dependency-injected so the existing in-memory tests remain unchanged.
+
+The local verification result was:
+
+- Test suite: 6 files passed, 9 tests passed.
+- Strict TypeScript type check: passed.
+- ESLint: passed.
+- TypeScript production build: passed.
+- Bundled Lambda ZIP: passed, containing one root-level `handler.mjs` export.
+- Static migration safety validation: passed for four SQL files. No CockroachDB parser was used.
+- Secret scan: passed across 52 files in the isolated source copy.
+- Dependency audit: 0 vulnerabilities after updating the vulnerable transitive `nanoid` lockfile entry.
+- Infrastructure source parse: four IAM JSON files and SAM YAML syntax passed.
+- Fresh install: `npm ci --offline` installed 201 packages in a disposable copy with no Git metadata, then the complete verification command passed.
+- Reviewed schema hashes remained `c8ceeb3df3c7a2accbe6ac0f93c7465d7564202970d4ac430552fdf327021c67` for `0001_domain.sql` and `eb0357539672b92bba26dd79c2795f62143d2fd53d1d16a02729cf2fc20da148` for `0002_vector_index.sql`.
+- Proposed runtime-grants hash became `098a8cc064d6fc4085a127adec5e9d3b46f95fbd5ac443f9f4b7e013cc8c87b0` after narrowing reads to the exact runtime query set. It was not executed.
+
+The Lambda artifact uses direct ZIP upload so the proposed deployment creates no S3 resource. The AWS policies, secret boundary, region, estimated cost, ordered resource mutations, and rollback sequence are documented but unapplied.
+
+### Unverified production boundary
+
+No real Lambda, Bedrock invocation, CockroachDB driver session, vector query plan, API URL, or Managed MCP call was exercised. The SAM CLI is not installed, so semantic SAM validation was not run. The API uses IAM authentication but does not yet bind an authenticated caller to the supplied project ID, so any first deployment must remain restricted to one approved operator and sanitized projects. Submission readiness still requires a real Lambda-to-Bedrock-to-CockroachDB golden path, live Distributed Vector Index plan evidence, visible read-only Managed MCP verification, and a functioning demo URL.

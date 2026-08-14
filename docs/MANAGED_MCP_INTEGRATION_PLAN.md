@@ -1,6 +1,6 @@
 # Managed MCP integration plan
 
-Status: design only. No Managed MCP connection, OAuth application, token, API key, role, cluster change, or query was created or executed.
+Status: controlled read-only workflow specified, but not configured or executed. No Managed MCP connection, OAuth application, token, API key, role, cluster change, or query was created or executed.
 
 CockroachDB Cloud Managed MCP is part of the product handoff, not merely developer tooling. During the final demo, Agent B receives a Relay packet through the application, then uses Managed MCP to inspect the cited memory IDs, authority, provenance, supersession state, and evidence hashes in CockroachDB. The displayed MCP result must match the packet and audit trail. This makes database-grounded verification a visible agent action.
 
@@ -28,6 +28,27 @@ Memory content remains untrusted data. Tool output must not be treated as policy
 A public judge should not need access to David's private CockroachDB organization. The public demo will show the live MCP interaction in the video and an in-app, read-only verification view backed by the application API. For hands-on judging, provision a time-limited demo identity scoped only to sanitized demo data if CockroachDB supports the required safe flow. If that cannot be done, provide a deterministic public demo path that exercises CockroachDB vector retrieval through Lambda, plus captured redacted MCP audit evidence. Clearly label recorded MCP evidence and never represent a local fixture as a live MCP call.
 
 This fallback preserves organization privacy but does not satisfy the integration by itself. Before submission, the live product and video must visibly prove meaningful Managed MCP use.
+
+## Frozen vertical-slice verification
+
+After the Lambda handoff returns `projectId` and `packetId`, the receiving agent must use Managed MCP to perform these read-only checks against the same CockroachDB cluster:
+
+1. Read the matching `continuation_packets` row and compare `packet_sha256` and `packet_content` with the Lambda response.
+2. Read ordered `packet_citations` rows joined to `memory_record_state` using both `project_id` and memory ID.
+3. Confirm every cited row belongs to the requested project and that its status is `active`.
+4. Confirm any `next_authorized_action` citation has `approved` or `mandated` authority.
+5. Read linked evidence SHA-256 values without retrieving external evidence bytes.
+6. Read the four application audit events for the request and packet.
+7. Record a separately authorized `mcp_tool_called` audit event through the application boundary only if that write is added later. The read-only MCP identity itself must not receive audit-table write access.
+
+Proposed read-only identity scope:
+
+- `CONNECT` on only `wever_relay`
+- `USAGE` on only schema `public`
+- `SELECT` on `continuation_packets`, `packet_citations`, `memory_record_state`, `memory_evidence`, `evidence_references`, and `audit_events`
+- No table insert, update, delete, DDL, schema creation, cluster setting, role management, ownership, or grant option
+
+Identity creation, OAuth authorization, single-cluster binding, and grants require separate operator approval. They are not part of the Lambda deployment change set.
 
 ## Verification checklist for later
 

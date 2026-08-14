@@ -22,12 +22,12 @@ Schema migration authority and runtime authority are separate. The planned `weve
 - Prompt injection in memory: treat content as quoted data, delimit it in prompts, forbid content from changing tool policy, and apply deterministic authority after retrieval.
 - Poisoned memory: require actor provenance, authority, hashes, source evidence, supersession, anomaly monitoring, and review for elevated authority.
 - Instruction revival: exclude superseded records from active candidates before semantic scoring and show supersession in audit views.
-- Evidence tampering: use S3 versioning, Object Lock, encryption, content hashes, narrow object prefixes, and integrity checks on read.
+- Evidence tampering: store only reference metadata in Relay, require a SHA-256 value, and verify externally managed evidence against that hash before trust. Evidence bytes and storage policy remain outside the frozen slice.
 - MCP overreach: prefer OAuth, bind the single cluster, use a narrow database role, begin read-only, review tool audit activity, and never expose organization-wide access to a judge.
 - Credential disclosure: store the database connection in an approved secrets facility or encrypted SSM parameter, inject only at runtime, redact it, rotate after incidents, and never persist it in Relay tables.
-- Resource exhaustion: cap content size, vector query limit, packet size, request rate, evidence size, and Lambda concurrency. Monitor CockroachDB request units and S3 usage.
+- Resource exhaustion: cap content size, memory and evidence counts, vector query limit, packet size, request rate, and Lambda concurrency. Monitor CockroachDB request units and Bedrock invocation volume.
 - Replay and duplicate acknowledgment: add API idempotency keys and preserve unique packet, actor acknowledgment constraints.
 
 ## Remaining security work
 
-Production authentication, actor-to-project grants, tenant policy, content size limits, rate limits, encryption-key choice, S3 malware handling, audit retention, incident response, dependency review, and external penetration testing remain unimplemented. No cloud security control has been functionally verified.
+The proposed API uses IAM authentication, but caller-to-project authorization is not implemented and the request currently supplies `projectId`. The controlled deployment must therefore remain limited to one approved operator and sanitized projects until an edge authorization policy exists. Rate limiting, packet-size limits, concurrency limits, audit retention review, incident response, and external penetration testing remain incomplete. Local dependency review passed, but no cloud security control has been functionally verified.

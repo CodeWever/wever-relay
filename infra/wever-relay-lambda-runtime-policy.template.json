@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WriteOnlyRelayFunctionLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:us-west-2:${AWS_ACCOUNT_ID}:log-group:/aws/lambda/wever-relay-api:*"
+    },
+    {
+      "Sid": "ReadOnlyRelayDatabaseParameter",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:us-west-2:${AWS_ACCOUNT_ID}:parameter/wever-relay/database-url"
+    },
+    {
+      "Sid": "InvokeOnlyTitanEmbeddingsG1",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:us-west-2::foundation-model/amazon.titan-embed-text-v1"
+    }
+  ]
+}

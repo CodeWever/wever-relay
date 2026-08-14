@@ -1,6 +1,6 @@
 # Live migration runbook
 
-Status: prepared August 2, 2026. Nothing in this runbook was executed against CockroachDB during migration review. David reported that the `wever-relay` cluster currently has an empty `wever_relay` database, the connected SQL identity was `root`, and `feature.vector_index.enabled` was `true`. These facts require read-only confirmation in the separately authorized live session.
+Status: updated August 14, 2026. The repository operator reports that CockroachDB v26.2.5 now contains the verified `0001_domain.sql` schema and `0002_vector_index.sql` Distributed Vector Index, with both schema-change jobs complete. No step in this runbook was executed by Codex. The proposed runtime identity and `0003_runtime_grants.sql` remain unapplied and require separate authorization.
 
 Never paste a password, token, or connection string into this document, a terminal command, shell history, evidence capture, or Git. Use an approved authenticated CockroachDB Cloud session. Stop on any unexpected result.
 
@@ -40,7 +40,7 @@ Expected SHA-256 values:
 
 - `migrations/0001_domain.sql`: `c8ceeb3df3c7a2accbe6ac0f93c7465d7564202970d4ac430552fdf327021c67`
 - `migrations/0002_vector_index.sql`: `eb0357539672b92bba26dd79c2795f62143d2fd53d1d16a02729cf2fc20da148`
-- `migrations/0003_runtime_grants.sql`: `65ba148ca177a94f5b3f888e89610ad7f0cbc85649419b14053db5d411b76890`
+- `migrations/0003_runtime_grants.sql`: `098a8cc064d6fc4085a127adec5e9d3b46f95fbd5ac443f9f4b7e013cc8c87b0`
 - `migrations/operator/enable_vector_index.sql`: `66ce27624821408c284e2d76d90bba027264a3db7c052966621e734bae89120b`
 
 All hashes must match, Git status must be clean, and no remote is required for application. A mismatch is a stop condition.
@@ -103,7 +103,7 @@ Stop if the exact server version or CockroachDB Cloud plan changes the supported
 
 ## 9. Least-privilege grants
 
-After the identity exists, apply `migrations/0003_runtime_grants.sql` using the migration identity. It grants database connection, public-schema and enum-type usage, table read and insert privileges, update on only `work_sessions` and `continuation_requests`, and read access to `memory_record_state`. It grants no delete, DDL, role management, cluster setting, or grant option. UUID defaults use built-in functions, so the schema creates no sequences.
+After the identity exists, apply `migrations/0003_runtime_grants.sql` using the migration identity. It grants database connection, public-schema and enum-type usage, inserts on all thirteen application tables, selected reads required for idempotency recovery, evidence de-duplication, and semantic retrieval, and updates on only `work_sessions` and `continuation_requests`. It grants no view access, delete, DDL, role management, cluster setting, or grant option. UUID defaults use built-in functions, so the schema creates no sequences.
 
 Verify:
 

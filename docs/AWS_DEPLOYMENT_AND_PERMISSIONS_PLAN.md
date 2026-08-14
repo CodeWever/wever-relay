@@ -1,35 +1,27 @@
 # AWS deployment and permissions plan
 
-Status: proposed only. No AWS resource, credential, key, user, role, policy attachment, or deployment was created or changed.
+Status: proposed only. No AWS resource, credential, key, user, role, policy attachment, change set, or deployment was created or changed.
 
-The target region is `us-west-2`. Every owned resource name starts with `wever-relay`. `infra/template.yaml` proposes API Gateway, a Lambda function, an encrypted and versioned S3 evidence bucket with Object Lock, and a retained CloudWatch log group. The database connection is referenced by parameter name and is not present in the template.
+The production vertical slice uses `us-west-2`, AWS Lambda, REST API Gateway with IAM authorization, Amazon Bedrock Titan Embeddings G1, SSM Parameter Store for one encrypted CockroachDB connection URL, and CloudWatch Logs. S3 is explicitly excluded. Deployment uses Lambda's direct ZIP upload API rather than SAM deployment artifact storage.
 
-## Deployment sequence for a later authorized session
+The exact resources, permissions, secret handling, cost assumptions, controlled validation sequence, and rollback plan are maintained in [PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md](PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md).
 
-1. Review and tighten the templates with the actual account ID substituted locally without committing it.
-2. Create a dedicated Lambda execution role and encrypted database parameter through an approved secret-handling process.
-3. Validate and package the SAM template.
-4. Review the CloudFormation change set before execution.
-5. Deploy to `us-west-2`, then run smoke, isolation, evidence-integrity, rollback, and cost checks.
-6. Record resource identifiers without recording secrets.
+## Proposed deployment sequence
 
-Object Lock must be decided before bucket creation because enabling it later has operational constraints. Governance retention is proposed for recoverable immutability. A final retention policy needs an explicit product and privacy decision.
+1. Verify the local commit, tests, build, migration hashes, and live CockroachDB prerequisites.
+2. Create and verify the non-admin CockroachDB runtime identity and reviewed grants.
+3. Create `/wever-relay/database-url` as an SSM SecureString through an approved secret workflow.
+4. Confirm `amazon.titan-embed-text-v1` access in `us-west-2`.
+5. Build and hash the direct-upload Lambda ZIP locally.
+6. Render the account-specific runtime, deployer, and caller policies without committing them.
+7. Review every ordered AWS API mutation, IAM action, region, name, replacement behavior, and estimated cost.
+8. Obtain explicit approval before creating any resource.
+9. Run the sanitized Lambda-to-Bedrock-to-CockroachDB golden path and capture redacted evidence.
 
 ## Proposed deployer policy
 
-`infra/wever-relay-deployer-policy.template.json` is not attached. It uses an `${AWS_ACCOUNT_ID}` placeholder and limits regional resources to `us-west-2` and Relay prefixes where AWS ARN semantics allow it.
+`infra/wever-relay-deployer-policy.template.json` is not attached. It contains an `${AWS_ACCOUNT_ID}` placeholder and is limited to Relay-prefixed Lambda functions, log groups, API Gateway control-plane operations, and Relay-prefixed IAM roles.
 
-- CloudFormation stack actions: create, inspect, update, and delete only `wever-relay-*` stacks.
-- Lambda actions: manage only `wever-relay-*` functions produced by the stack.
-- S3 bucket configuration and object actions: create the Relay evidence bucket, apply encryption, versioning, public access blocking, Object Lock and lifecycle controls, and support later evidence verification. Object deletion is included for stack and test cleanup, while Object Lock still governs retained versions.
-- CloudWatch Logs actions: create, inspect, retain, and remove only Relay Lambda log groups.
-- API Gateway actions: CloudFormation needs control-plane calls. API Gateway resource ARNs do not support name-prefix scoping at creation, so this is the broadest statement and must be controlled with a reviewed Relay-only change set.
-- `iam:PassRole`: pass only `wever-relay-*` roles and only to Lambda.
-- IAM role actions: allow CloudFormation to create and maintain only Relay execution roles and inline policies. No user, access-key, group, or organization permissions are included.
-- SSM read: obtain only `/wever-relay/*` parameter metadata or runtime values. The deployer does not get permission to create or overwrite secrets.
+The deployer proposal includes no S3, CloudFormation, database, CockroachDB, secret-value retrieval, billing, organization, access-key, IAM user, or unrelated-service permission. API Gateway creation cannot be name-prefixed in its ARN, so the exact ordered API operations and post-create resource IDs are the required scope control for that API control-plane permission.
 
-The policy intentionally omits `AdministratorAccess`, account-wide resource wildcards, access-key management, user management, billing, organizations, CockroachDB access, and services unrelated to Relay. Before attachment, AWS IAM Access Analyzer and a dry-run change-set review should identify any required CloudFormation support actions that are missing. The policy is a proposal, not a verified deployable permission set.
-
-## Runtime permissions
-
-The Lambda template proposes read access to one database parameter and CRUD access to its Relay evidence bucket. Production should narrow S3 object access to a project-key convention, add KMS permissions only if customer-managed keys are selected, and separate write and read roles if the demo architecture permits it.
+The Lambda execution role is created directly from the reviewed trust and runtime policy files. It receives only log-stream writes, one SSM parameter read, and one Bedrock model invocation permission. An IAM Access Analyzer review remains mandatory before attachment.

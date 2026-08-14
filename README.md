@@ -2,7 +2,7 @@
 
 Wever Relay is durable project memory for AI work across sessions and agent handoffs. It records attributable, append-only memories and produces a narrowly relevant continuation packet whose claims cite source memory IDs.
 
-> Status: private local foundation, created August 2, 2026. It is not deployed or published. David manually reported that the empty live database has vector indexing enabled, but Codex has not connected to it. Live CockroachDB persistence, CockroachDB Cloud Managed MCP, distributed vector retrieval, AWS Lambda, and Amazon S3 have not been functionally verified.
+> Status: production vertical slice implemented locally on August 14, 2026, but not deployed or published. The reviewed CockroachDB schema and Distributed Vector Index are live and catalog-verified. Lambda, Amazon Bedrock, the application database driver, and Managed MCP have not yet completed a real end-to-end run.
 
 No pre-existing application code was incorporated. The repository has no Git remote.
 
@@ -15,7 +15,9 @@ npm install
 npm run demo
 ```
 
-The demo creates an unrelated sample project, records Agent A's work, supersedes an obsolete decision, retrieves active project-scoped memory for Agent B, builds a cited packet, records acknowledgment, and prints the audit trail. It uses adapters explicitly labeled `LOCAL_TEST_ONLY`: a deterministic 32-dimension embedding and in-memory evidence storage. These do not simulate or verify CockroachDB vector indexing or S3.
+The demo creates an unrelated sample project, records Agent A's work, supersedes an obsolete decision, retrieves active project-scoped memory for Agent B, builds a cited packet, records acknowledgment, and prints the audit trail. It uses adapters explicitly labeled `LOCAL_TEST_ONLY`: a deterministic 32-dimension embedding and in-memory evidence storage. These do not simulate or verify CockroachDB vector indexing, Bedrock, or externally managed evidence.
+
+The controlled production boundary is one IAM-authenticated `POST /handoffs` Lambda operation. It uses `amazon.titan-embed-text-v1`, requires exactly 1,536 embedding values, persists the complete handoff in one retryable CockroachDB transaction, and performs mandatory project-scoped cosine retrieval. External evidence is stored as reference metadata only. S3 is intentionally excluded from this slice.
 
 Run every local check:
 
@@ -26,21 +28,23 @@ npm run verify
 ## Foundation components
 
 - `packages/core`: domain rules, project isolation, append-only supersession, deterministic authorization, retrieval, packet citations, and audit events
-- `packages/persistence-cockroach`: parameterized, project-scoped CockroachDB vector query boundary
+- `packages/persistence-cockroach`: PostgreSQL-wire driver boundary, serializable transaction retries, complete persistence, and project-scoped vector retrieval
+- `packages/embedding-bedrock`: strict Amazon Titan Embeddings G1 provider
+- `packages/production`: validated production handoff contract and orchestration
 - `apps/demo`: executable local handoff scenario
-- `apps/api`: intentionally nonfunctional Lambda boundary that returns `501` until cloud persistence is connected
+- `apps/api`: dependency-injected Lambda handoff API with SSM, Bedrock, and CockroachDB runtime wiring
 - `apps/web`: restrained static flow scaffold with no fake controls
 - `migrations`: separately reviewed ordinary schema, vector-index, runtime-grant, and operator-contingency steps
-- `infra`: undeployed AWS SAM and proposed least-privilege IAM templates
+- `infra`: undeployed AWS SAM and proposed least-privilege IAM templates for Lambda, API Gateway, Bedrock, SSM, and logs
 - `docs`: architecture, data, security, contest, MCP, AWS, and build records
 
 ## Non-negotiable invariants
 
 Every retrieval is scoped to exactly one project. Superseded records remain auditable but cannot appear as active guidance. Semantic similarity affects relevance only, never authority. A next action appears as authorized only when an attributable record has `approved` or `mandated` authority. Evidence references remain distinct from interpretations.
 
-## Pending production work
+## Pending controlled deployment work
 
-The 1536-dimension production embedding provider has not been selected or implemented. Migrations have not been executed. The Managed MCP connection, CockroachDB role, S3 evidence adapter, Lambda API implementation, public demo, deployment, repository publication, and demonstration video all remain pending. See the [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), [architecture](docs/ARCHITECTURE.md), and [build log](docs/BUILD_LOG.md).
+The CockroachDB runtime identity and grants remain an unapplied proposal. AWS resources and the encrypted connection parameter do not exist, Bedrock account access has not been tested, and no real Lambda-to-Bedrock-to-CockroachDB handoff has run. Managed MCP, a public demo, repository publication, and the demonstration video remain pending. See the [deployment proposal](docs/PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md), [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), and [architecture](docs/ARCHITECTURE.md).
 
 ## License
 

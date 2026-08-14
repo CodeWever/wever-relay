@@ -1,13 +1,15 @@
 export const ACTIVE_PROJECT_MEMORY_QUERY = `
-SELECT m.id, m.type, m.authority, m.content, m.reasoning, m.captured_at,
+SELECT m.id, m.session_id, m.actor_id, m.type, m.authority, m.content,
+       m.reasoning, m.content_sha256, m.provenance_type, m.provenance_uri,
+       m.captured_at,
        e.embedding <=> $2::VECTOR AS cosine_distance
-FROM memory_records AS m
-JOIN memory_embeddings AS e
+FROM memory_embeddings AS e
+JOIN memory_records AS m
   ON e.project_id = m.project_id AND e.memory_id = m.id
 LEFT JOIN memory_supersessions AS s
   ON s.project_id = m.project_id AND s.superseded_memory_id = m.id
-WHERE m.project_id = $1::UUID
-  AND e.project_id = $1::UUID
+WHERE e.project_id = $1::UUID
+  AND m.project_id = $1::UUID
   AND s.id IS NULL
   AND m.type != 'proposed_next_step'
   AND (m.type != 'authorized_next_step' OR m.authority IN ('approved', 'mandated'))

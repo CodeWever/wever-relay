@@ -2,33 +2,15 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ManageRelayCloudFormationStacks",
-      "Effect": "Allow",
-      "Action": ["cloudformation:CreateStack", "cloudformation:UpdateStack", "cloudformation:DeleteStack", "cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents", "cloudformation:GetTemplate", "cloudformation:ValidateTemplate"],
-      "Resource": "arn:aws:cloudformation:us-west-2:${AWS_ACCOUNT_ID}:stack/wever-relay-*/*"
-    },
-    {
       "Sid": "ManageRelayLambda",
       "Effect": "Allow",
-      "Action": ["lambda:CreateFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:GetFunction", "lambda:DeleteFunction", "lambda:AddPermission", "lambda:RemovePermission", "lambda:TagResource"],
+      "Action": ["lambda:CreateFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetPolicy", "lambda:DeleteFunction", "lambda:AddPermission", "lambda:RemovePermission", "lambda:TagResource"],
       "Resource": "arn:aws:lambda:us-west-2:${AWS_ACCOUNT_ID}:function:wever-relay-*"
-    },
-    {
-      "Sid": "ManageRelayEvidenceBucket",
-      "Effect": "Allow",
-      "Action": ["s3:CreateBucket", "s3:DeleteBucket", "s3:GetBucketLocation", "s3:GetBucketPolicy", "s3:PutBucketPolicy", "s3:PutBucketEncryption", "s3:PutBucketVersioning", "s3:PutBucketPublicAccessBlock", "s3:PutBucketLifecycleConfiguration", "s3:PutBucketObjectLockConfiguration"],
-      "Resource": "arn:aws:s3:::wever-relay-*"
-    },
-    {
-      "Sid": "ManageRelayEvidenceObjects",
-      "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:GetObjectVersion", "s3:ListBucket"],
-      "Resource": ["arn:aws:s3:::wever-relay-*", "arn:aws:s3:::wever-relay-*/*"]
     },
     {
       "Sid": "ManageRelayLogs",
       "Effect": "Allow",
-      "Action": ["logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:DescribeLogGroups"],
+      "Action": ["logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy"],
       "Resource": "arn:aws:logs:us-west-2:${AWS_ACCOUNT_ID}:log-group:/aws/lambda/wever-relay-*"
     },
     {
@@ -47,14 +29,8 @@
     {
       "Sid": "ManageOnlyRelayRoles",
       "Effect": "Allow",
-      "Action": ["iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:TagRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:DetachRolePolicy"],
+      "Action": ["iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:GetRolePolicy", "iam:TagRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy"],
       "Resource": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/wever-relay-*"
-    },
-    {
-      "Sid": "ReadRelayDatabaseParameterMetadata",
-      "Effect": "Allow",
-      "Action": ["ssm:DescribeParameters", "ssm:GetParameter"],
-      "Resource": "arn:aws:ssm:us-west-2:${AWS_ACCOUNT_ID}:parameter/wever-relay/*"
     }
   ]
 }

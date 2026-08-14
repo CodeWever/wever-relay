@@ -7,7 +7,7 @@ flowchart LR
   A["Agent A records work"] --> API["Lambda API boundary"]
   API --> CORE["Relay domain core"]
   CORE --> CRDB["CockroachDB records and vectors"]
-  CORE --> S3["S3 evidence objects"]
+  API --> BEDROCK["Bedrock Titan G1 embeddings"]
   B["Agent B requests continuation"] --> MCP["Managed MCP, single cluster"]
   B --> API
   MCP --> CRDB
@@ -17,19 +17,19 @@ flowchart LR
   ACK --> API
 ```
 
-The diagram is the target architecture, not a claim of deployment.
+The production code implements these boundaries, but the diagram is not a claim of deployment or live end-to-end verification.
 
 ## Boundaries
 
 The core owns authority checks, project scope, supersession, retrieval selection, packet sections, citations, and application audit events. It does not know connection strings, AWS APIs, or MCP authentication.
 
-The CockroachDB package will implement transactional persistence using PostgreSQL-compatible access. Retrieval constrains both memory and vector index prefix to one project before ranking by cosine distance. The foundation includes the query boundary, but no live driver or connection.
+The CockroachDB package implements PostgreSQL-wire persistence with bounded retries for SQLSTATE `40001`. One transaction persists the handoff and performs semantic retrieval with both memory and embedding rows constrained to the same project before cosine ordering. The live query plan still requires controlled `EXPLAIN` verification.
 
 Application data transactions remain distinct from schema migration. CockroachDB DDL is applied as ordered individual implicit transactions, with ordinary schema, vector-index creation, and runtime grants in separate files. The runtime identity receives no DDL authority.
 
-Embedding providers return fixed-dimension vectors. Production storage is designed for 1536 dimensions, chosen as a broadly supported text-embedding dimension and fixed explicitly in the migration. Changing it requires a new migration, model versioning, and re-embedding plan. The local deterministic adapter is only 32 dimensions and is deliberately incompatible with claims of production verification.
+Embedding providers return fixed-dimension vectors. The production provider invokes Amazon Titan Embeddings G1 with model ID `amazon.titan-embed-text-v1` and rejects every response that is not exactly 1,536 finite numbers. Changing the model or dimension requires a new migration, model versioning, and re-embedding plan. The local deterministic adapter remains only 32 dimensions and is deliberately incompatible with claims of production verification.
 
-Evidence storage accepts bytes and returns a hash-addressed reference. The target S3 adapter will use encryption, versioning, Object Lock, project-prefixed object keys, and metadata containing the SHA-256 digest. The local adapter keeps bytes in process memory.
+The production slice stores evidence reference metadata, including an external URI, media type, SHA-256, and byte length. It does not upload or retain evidence bytes. S3 is excluded because it is not required for the minimum architecture.
 
 Managed MCP complements the application path. It gives an agent a visible, auditable way to inspect the same grounded data. It does not replace application authorization or relax project isolation.
 

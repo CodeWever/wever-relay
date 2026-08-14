@@ -2,9 +2,11 @@
   "name": "wever-relay",
   "version": "0.1.0",
   "private": true,
-  "description": "Private local foundation for durable, auditable agent handoffs",
+  "description": "Durable, auditable production handoffs for AI agents",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "demo": "node --import tsx apps/demo/src/run.ts",
     "test": "vitest run",
@@ -13,19 +15,28 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "build": "tsc -p tsconfig.build.json",
+    "build:lambda": "esbuild apps/api/src/handler.ts --bundle --platform=node --target=node22 --format=esm --outfile=.aws-sam/local/handler.mjs",
+    "package:lambda": "npm run build:lambda && cd .aws-sam/local && zip -q -X relay-lambda.zip handler.mjs",
     "validate:sql": "node scripts/validate-migrations.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
-    "verify": "npm run test && npm run typecheck && npm run lint && npm run build && npm run validate:sql && npm run scan:secrets"
+    "verify": "npm run test && npm run typecheck && npm run lint && npm run build && npm run package:lambda && npm run validate:sql && npm run scan:secrets"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@types/aws-lambda": "^8.10.152",
     "@types/node": "^24.1.0",
+    "@types/pg": "^8.21.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.32.0",
     "globals": "^16.3.0",
     "tsx": "^4.20.3",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.38.0",
     "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1111.0",
+    "@aws-sdk/client-ssm": "^3.1111.0",
+    "pg": "^8.23.0"
   }
 }

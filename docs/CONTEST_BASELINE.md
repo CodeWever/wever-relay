@@ -23,9 +23,9 @@ Testing access must be available free of charge through a website, functioning d
 - CockroachDB Cloud Managed MCP Server: the receiving agent will use a single-cluster, narrowly permissioned MCP connection to inspect grounded Relay memory and provenance during the visible handoff workflow.
 - CockroachDB Distributed Vector Indexing: project-prefixed cosine retrieval will select semantically relevant active memories without a separate vector database.
 - AWS Lambda: the API will capture memory, retrieve context, build packets, acknowledge handoffs, and record audit events.
-- Amazon S3: immutable, versioned evidence artifacts will back evidence references and content hashes.
+- Amazon Bedrock Titan Embeddings G1: the Lambda workflow will create exactly 1,536-dimension vectors using `amazon.titan-embed-text-v1`.
 
-Each integration must perform this visible work before submission. None is functionally verified today.
+The schema and Distributed Vector Index are reported live and verified. Lambda, Bedrock, Managed MCP, and the complete real workflow must still perform this visible work before submission. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
 
 ## Judging
 

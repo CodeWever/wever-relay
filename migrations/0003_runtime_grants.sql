@@ -13,7 +13,7 @@ GRANT USAGE ON TYPE actor_kind, memory_type, authority_level,
   provenance_kind, continuation_status, audit_event_type, packet_section
   TO wever_relay_app;
 
-GRANT SELECT, INSERT ON TABLE
+GRANT INSERT ON TABLE
   projects,
   actors,
   work_sessions,
@@ -29,9 +29,20 @@ GRANT SELECT, INSERT ON TABLE
   audit_events
   TO wever_relay_app;
 
+-- Runtime reads are limited to idempotency recovery, evidence de-duplication,
+-- and active project-scoped semantic retrieval.
+GRANT SELECT ON TABLE
+  work_sessions,
+  evidence_references,
+  memory_records,
+  memory_supersessions,
+  memory_embeddings,
+  continuation_requests,
+  continuation_packets,
+  packet_acknowledgments
+  TO wever_relay_app;
+
 -- These are the only state transitions in the current model. CockroachDB
 -- grants UPDATE at table level, so application code must restrict changed
 -- columns to ended_at or request status/completed_at and retain audit events.
 GRANT UPDATE ON TABLE work_sessions, continuation_requests TO wever_relay_app;
-
-GRANT SELECT ON TABLE memory_record_state TO wever_relay_app;
