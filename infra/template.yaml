@@ -59,11 +59,22 @@ Resources:
       TracingEnabled: false
       Auth:
         DefaultAuthorizer: AWS_IAM
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          Description: Metered access for the fixed sanitized judge demo
+          UsagePlanName: wever-relay-judge-demo
+          Quota:
+            Limit: 300
+            Period: MONTH
+          Throttle:
+            RateLimit: 2
+            BurstLimit: 2
   RelayFunction:
     Type: AWS::Serverless::Function
     DependsOn: RelayLogGroup
     Properties:
       FunctionName: wever-relay-api
+      ReservedConcurrentExecutions: 2
       CodeUri: ..
       Handler: apps/api/src/handler.handler
       Role: !GetAtt RelayExecutionRole.Arn
@@ -78,6 +89,23 @@ Resources:
             RestApiId: !Ref RelayApi
             Path: /handoffs
             Method: POST
+        DemoPage:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RelayApi
+            Path: /demo
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        DemoRun:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RelayApi
+            Path: /demo/run
+            Method: POST
+            Auth:
+              Authorizer: NONE
+              ApiKeyRequired: true
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
@@ -100,3 +128,6 @@ Outputs:
   ApiUrl:
     Description: IAM-protected controlled deployment endpoint
     Value: !Sub https://${RelayApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/demo/handoffs
+  DemoUrl:
+    Description: Browser entry point for the fixed sanitized judge demo
+    Value: !Sub https://${RelayApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/demo/demo

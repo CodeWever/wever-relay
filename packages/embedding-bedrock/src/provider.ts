@@ -1,8 +1,10 @@
 import type { InvokeModelCommandInput } from "@aws-sdk/client-bedrock-runtime";
 import type { EmbeddingProvider } from "../../core/src/types.js";
+import { TITAN_MAX_REVIEWED_INPUT_BYTES, TITAN_MAX_REVIEWED_INPUT_CHARACTERS } from "./limits.js";
 
 export const TITAN_EMBEDDINGS_MODEL_ID = "amazon.titan-embed-text-v1";
 export const TITAN_EMBEDDINGS_DIMENSION = 1536;
+export { TITAN_MAX_REVIEWED_INPUT_BYTES, TITAN_MAX_REVIEWED_INPUT_CHARACTERS } from "./limits.js";
 
 export type BedrockInvoke = (input: InvokeModelCommandInput) => Promise<{ body?: Uint8Array }>;
 
@@ -15,6 +17,9 @@ export class BedrockTitanEmbeddingProvider implements EmbeddingProvider {
   async embed(text: string): Promise<readonly number[]> {
     const inputText = text.trim();
     if (inputText.length === 0) throw new Error("Embedding input must not be empty");
+    if (inputText.length > TITAN_MAX_REVIEWED_INPUT_CHARACTERS || Buffer.byteLength(inputText, "utf8") > TITAN_MAX_REVIEWED_INPUT_BYTES) {
+      throw new Error(`Embedding input exceeds the reviewed Titan limit of ${TITAN_MAX_REVIEWED_INPUT_CHARACTERS} characters or ${TITAN_MAX_REVIEWED_INPUT_BYTES} UTF-8 bytes`);
+    }
 
     const response = await this.invoke({
       modelId: TITAN_EMBEDDINGS_MODEL_ID,

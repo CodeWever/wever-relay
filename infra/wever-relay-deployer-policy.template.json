@@ -4,33 +4,45 @@
     {
       "Sid": "ManageRelayLambda",
       "Effect": "Allow",
-      "Action": ["lambda:CreateFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetPolicy", "lambda:DeleteFunction", "lambda:AddPermission", "lambda:RemovePermission", "lambda:TagResource"],
-      "Resource": "arn:aws:lambda:us-west-2:${AWS_ACCOUNT_ID}:function:wever-relay-*"
+      "Action": ["lambda:CreateFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:GetFunctionConcurrency", "lambda:GetPolicy", "lambda:DeleteFunction", "lambda:AddPermission", "lambda:RemovePermission", "lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency"],
+      "Resource": "arn:aws:lambda:us-west-2:${AWS_ACCOUNT_ID}:function:wever-relay-api"
     },
     {
       "Sid": "ManageRelayLogs",
       "Effect": "Allow",
       "Action": ["logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy"],
-      "Resource": "arn:aws:logs:us-west-2:${AWS_ACCOUNT_ID}:log-group:/aws/lambda/wever-relay-*"
+      "Resource": "arn:aws:logs:us-west-2:${AWS_ACCOUNT_ID}:log-group:/aws/lambda/wever-relay-api"
     },
     {
-      "Sid": "ManageRelayApiGateway",
+      "Sid": "ManageOnlyCreatedRelayApi",
       "Effect": "Allow",
       "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PUT", "apigateway:PATCH", "apigateway:DELETE"],
-      "Resource": "arn:aws:apigateway:us-west-2::/restapis*"
+      "Resource": ["arn:aws:apigateway:us-west-2::/restapis/${API_ID}", "arn:aws:apigateway:us-west-2::/restapis/${API_ID}/*"]
+    },
+    {
+      "Sid": "ManageOnlyCreatedDemoApiKey",
+      "Effect": "Allow",
+      "Action": ["apigateway:GET", "apigateway:PATCH", "apigateway:DELETE"],
+      "Resource": "arn:aws:apigateway:us-west-2::/apikeys/${API_KEY_ID}"
+    },
+    {
+      "Sid": "ManageOnlyCreatedDemoUsagePlan",
+      "Effect": "Allow",
+      "Action": ["apigateway:GET", "apigateway:POST", "apigateway:PATCH", "apigateway:DELETE"],
+      "Resource": ["arn:aws:apigateway:us-west-2::/usageplans/${USAGE_PLAN_ID}", "arn:aws:apigateway:us-west-2::/usageplans/${USAGE_PLAN_ID}/*"]
     },
     {
       "Sid": "PassOnlyRelayExecutionRole",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/wever-relay-*",
+      "Resource": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/wever-relay-lambda-runtime",
       "Condition": { "StringEquals": { "iam:PassedToService": "lambda.amazonaws.com" } }
     },
     {
       "Sid": "ManageOnlyRelayRoles",
       "Effect": "Allow",
-      "Action": ["iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:GetRolePolicy", "iam:TagRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy"],
-      "Resource": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/wever-relay-*"
+      "Action": ["iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:GetRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy"],
+      "Resource": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/wever-relay-lambda-runtime"
     }
   ]
 }

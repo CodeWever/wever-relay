@@ -27,6 +27,28 @@ Testing access must be available free of charge through a website, functioning d
 
 The schema and Distributed Vector Index are reported live and verified. Lambda, Bedrock, Managed MCP, and the complete real workflow must still perform this visible work before submission. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
 
+## Submission readiness checklist
+
+Locally complete:
+
+- Frozen production persistence, retry, Bedrock provider, project-scoped vector query, packet, citations, acknowledgment, and audit implementation.
+- Separate fixed judge-demo handler and same-origin browser page with no AWS credential requirement.
+- One hundred deterministic sanitized slots, strict body shape, pre-Bedrock limits, replay short circuit, and local tests.
+- Local SAM mirror, direct-ZIP plan, API usage controls, concurrency control, bootstrap and steady-state IAM proposals, rollback, and disable procedure.
+
+Still required before submission:
+
+- Approved CockroachDB runtime identity, applied and catalog-verified runtime grants, with no inherited schema `CREATE`.
+- SSM SecureString created through the approved secret boundary.
+- Target-account Titan G1 availability and permission verification in `us-west-2`.
+- Approved direct-ZIP AWS deployment and a real Lambda-to-Bedrock-to-CockroachDB golden path.
+- Public demo URL tested from a clean browser, including missing-key failure, first run, and replay.
+- Live project-scoped Distributed Vector Index plan evidence for the exact query.
+- Separate live read-only Managed MCP verification and video evidence.
+- Public repository, final setup documentation, sub-three-minute video, and Devpost submission.
+
+The local demo implementation does not make the contest milestone complete. All required integrations and the public URL must pass live.
+
 ## Judging
 
 Stage one is pass or fail for theme fit and reasonable use of required APIs or SDKs. Stage two uses five equally weighted criteria:

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { memoryTypes, type EmbeddingProvider } from "../../core/src/index.js";
+import { TITAN_MAX_REVIEWED_INPUT_BYTES, TITAN_MAX_REVIEWED_INPUT_CHARACTERS } from "../../embedding-bedrock/src/limits.js";
 import type { PreparedEvidence, PreparedHandoff, PreparedMemory, ProductionEvidenceInput, ProductionHandoffInput, ProductionHandoffRepository, ProductionHandoffResult, ProductionMemoryInput } from "./types.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -64,6 +65,7 @@ function validateInput(input: ProductionHandoffInput): void {
   requireText(input.recordingActorName, "recordingActorName");
   requireText(input.receivingActorName, "receivingActorName");
   requireText(input.goal, "goal");
+  requireEmbeddingText(input.goal, "goal");
   requireText(input.idempotencyKey, "idempotencyKey");
   const memories: unknown = input.memories;
   const evidenceItems: unknown = input.evidence ?? [];
@@ -116,11 +118,19 @@ function validateMemory(value: unknown): asserts value is ProductionMemoryInput 
   if (memory.type === "authorized_next_step" && memory.authority !== "approved" && memory.authority !== "mandated") {
     throw new HandoffInputError("Authorized next steps require approved or mandated authority");
   }
+  const embeddingText = [memory.type, memory.content, memory.reasoning].filter((item): item is string => typeof item === "string").join("\n");
+  requireEmbeddingText(embeddingText, `memory ${memory.key} combined type, content, and reasoning`);
 }
 
 function requireText(value: unknown, name: string): asserts value is string {
   if (typeof value !== "string" || value.trim().length === 0) throw new HandoffInputError(`${name} must not be empty`);
   if (value.length > MAX_TEXT_LENGTH) throw new HandoffInputError(`${name} exceeds ${MAX_TEXT_LENGTH} characters`);
+}
+
+function requireEmbeddingText(value: string, name: string): void {
+  if (value.length > TITAN_MAX_REVIEWED_INPUT_CHARACTERS || Buffer.byteLength(value, "utf8") > TITAN_MAX_REVIEWED_INPUT_BYTES) {
+    throw new HandoffInputError(`${name} exceeds the reviewed Titan limit of ${TITAN_MAX_REVIEWED_INPUT_CHARACTERS} characters or ${TITAN_MAX_REVIEWED_INPUT_BYTES} UTF-8 bytes`);
+  }
 }
 
 function uniqueKeys(items: readonly unknown[], label: string): Set<string> {

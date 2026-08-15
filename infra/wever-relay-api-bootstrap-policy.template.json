@@ -1,0 +1,15 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BootstrapRelayApiCollectionsOnly",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": [
+        "arn:aws:apigateway:us-west-2::/restapis",
+        "arn:aws:apigateway:us-west-2::/apikeys",
+        "arn:aws:apigateway:us-west-2::/usageplans"
+      ]
+    }
+  ]
+}

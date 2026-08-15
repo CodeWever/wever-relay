@@ -5,6 +5,7 @@ The foundation uses a small TypeScript core with explicit ports for persistence,
 ```mermaid
 flowchart LR
   A["Agent A records work"] --> API["Lambda API boundary"]
+  J["Judge browser, fixed slot only"] --> API
   API --> CORE["Relay domain core"]
   CORE --> CRDB["CockroachDB records and vectors"]
   API --> BEDROCK["Bedrock Titan G1 embeddings"]
@@ -29,9 +30,19 @@ Application data transactions remain distinct from schema migration. CockroachDB
 
 Embedding providers return fixed-dimension vectors. The production provider invokes Amazon Titan Embeddings G1 with model ID `amazon.titan-embed-text-v1` and rejects every response that is not exactly 1,536 finite numbers. Changing the model or dimension requires a new migration, model versioning, and re-embedding plan. The local deterministic adapter remains only 32 dimensions and is deliberately incompatible with claims of production verification.
 
+The production path also rejects any individual embedding input over 4,000 JavaScript characters or 8,000 UTF-8 bytes before it calls Bedrock. For a memory, the measured input includes type, content, and reasoning joined exactly as the provider receives them. Nothing is truncated.
+
 The production slice stores evidence reference metadata, including an external URI, media type, SHA-256, and byte length. It does not upload or retain evidence bytes. S3 is excluded because it is not required for the minimum architecture.
 
 Managed MCP complements the application path. It gives an agent a visible, auditable way to inspect the same grounded data. It does not replace application authorization or relax project isolation.
+
+## API boundaries
+
+`POST /handoffs` is the production operation. API Gateway keeps the default `AWS_IAM` authorizer for it. The caller supplies the production contract, so controlled deployment remains limited to approved signed callers until caller-to-project authorization is implemented.
+
+`GET /demo` and `POST /demo/run` are the separate judge surface. The page is served by the same Lambda. The run route has API Gateway authorization type `NONE` and an API key requirement used only for metering. It accepts no workflow contract. Its only accepted value is an integer slot from 1 through 100 in a JSON body no larger than 256 bytes.
+
+The server maps every slot to the same fixed sanitized project and seven-memory scenario. It derives one idempotency key per slot and checks for a completed packet before embeddings. Project scope is supplied by server code, not by the browser. The page holds the demo key only in memory and sends it in `x-api-key`; it has no cookie, storage, query-string, logging, or analytics path.
 
 ## Request path
 
@@ -46,3 +57,5 @@ Managed MCP complements the application path. It gives an agent a visible, audit
 ## Local slice
 
 The local scenario exercises steps 2 through 7 in memory. UUIDs and timestamps vary per run. It proves domain behavior, not cloud behavior.
+
+The judge demo route has local dependency-injected coverage through the production service and CockroachDB adapter boundary. It is still not a claim that Lambda, Bedrock, API Gateway, CockroachDB, or a public URL has run.

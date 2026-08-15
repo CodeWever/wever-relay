@@ -101,3 +101,30 @@ The Lambda artifact uses direct ZIP upload so the proposed deployment creates no
 ### Unverified production boundary
 
 No real Lambda, Bedrock invocation, CockroachDB driver session, vector query plan, API URL, or Managed MCP call was exercised. The SAM CLI is not installed, so semantic SAM validation was not run. The API uses IAM authentication but does not yet bind an authenticated caller to the supplied project ID, so any first deployment must remain restricted to one approved operator and sanitized projects. Submission readiness still requires a real Lambda-to-Bedrock-to-CockroachDB golden path, live Distributed Vector Index plan evidence, visible read-only Managed MCP verification, and a functioning demo URL.
+
+## August 14, 2026 submission demo hardening
+
+Scope: final local hardening from commit `7088b1c8421cfd8b3818e3f15f53e633bdd677d7`. No CockroachDB identity or grant, SSM parameter, AWS resource, Bedrock invocation, Managed MCP connection, Git remote, publication action, or other external system was created or changed.
+
+Implemented the same-Lambda `GET /demo` browser page and `POST /demo/run` route. The run route accepts only exact `application/json`, a body no larger than 256 bytes, and one integer slot from 1 through 100. Every slot maps server-side to the same fixed sanitized project and seven-memory scenario with one deterministic idempotency key. The page keeps the supplied metering key only in memory and sends it in the header. It has no cookie, browser storage, query parameter, logging, analytics, or embedded credential path.
+
+Production `POST /handoffs` remains under the SAM API's default `AWS_IAM` authorizer. The judge run route overrides authorization to `NONE` and requires an API key for metering only. The local review mirror now declares Lambda reserved concurrency 2 and a usage plan with rate 2 requests per second, burst 2, and quota 300 per month.
+
+Added a 4,000-character and 8,000-UTF-8-byte input bound before Bedrock. Production validation measures combined memory type, content, and reasoning, and it validates the goal separately. The provider repeats the bound and still requires exactly 1,536 finite output values. Overflow returns 400 before repository or embedding work and is never truncated.
+
+Split the deployment policy into temporary collection-create bootstrap and exact-ID steady state. Removed `lambda:TagResource`, added only get, put, and delete function concurrency operations, and narrowed Lambda, log, role, API, API-key, and usage-plan resources. The runtime role did not broaden.
+
+### Local verification evidence
+
+- Complete suite: 8 test files and 24 tests passed.
+- Strict TypeScript type check, type-aware ESLint, production build, local simulation, migration validator, and secret scanner passed.
+- Migration hashes remained `c8ceeb3df3c7a2accbe6ac0f93c7465d7564202970d4ac430552fdf327021c67`, `eb0357539672b92bba26dd79c2795f62143d2fd53d1d16a02729cf2fc20da148`, and `098a8cc064d6fc4085a127adec5e9d3b46f95fbd5ac443f9f4b7e013cc8c87b0` for `0001`, `0002`, and `0003` respectively.
+- All five IAM JSON files parsed. The SAM YAML parsed and route, authorizer, usage-plan, quota, and concurrency invariants passed automated tests. SAM CLI semantic transformation was unavailable and was not represented as completed.
+- Network-backed `npm audit --audit-level=low` reported 0 vulnerabilities.
+- A disposable copy without Git metadata, `node_modules`, build output, or Lambda artifacts completed offline `npm ci` with 201 packages and then passed `npm run verify` in full.
+- The direct-upload ZIP contains only root-level `handler.mjs`. ZIP size is 318,971 bytes and SHA-256 is `3f8dceecb5e7b6012280a077078e2533a75dacbb2f46d2c4cda71527ff787405`.
+- Lambda handler export inspection, IAM JSON parsing, SAM YAML syntax parsing, whitespace checks, and secret scanning passed.
+
+### Remaining live boundary
+
+The fixed demo and cloud controls are source definitions only. Controlled cutover still requires the approved runtime identity and grants with no inherited `CREATE`, the SSM SecureString, Titan availability, bootstrap and steady-state IAM review, direct-ZIP deployment, clean-client browser proof, first-run and replay evidence, exact live vector plan, and separate single-cluster read-only Managed MCP verification. The API Gateway quota is best effort and no absolute dollar ceiling is claimed.

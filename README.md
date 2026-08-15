@@ -2,7 +2,7 @@
 
 Wever Relay is durable project memory for AI work across sessions and agent handoffs. It records attributable, append-only memories and produces a narrowly relevant continuation packet whose claims cite source memory IDs.
 
-> Status: production vertical slice implemented locally on August 14, 2026, but not deployed or published. The reviewed CockroachDB schema and Distributed Vector Index are live and catalog-verified. Lambda, Amazon Bedrock, the application database driver, and Managed MCP have not yet completed a real end-to-end run.
+> Status: production vertical slice and fixed judge-demo hardening implemented locally on August 14, 2026, but not deployed or published. The reviewed CockroachDB schema and Distributed Vector Index are live and catalog-verified. Lambda, Amazon Bedrock, the application database driver, public demo URL, and Managed MCP have not yet completed a real end-to-end run.
 
 No pre-existing application code was incorporated. The repository has no Git remote.
 
@@ -19,6 +19,8 @@ The demo creates an unrelated sample project, records Agent A's work, supersedes
 
 The controlled production boundary is one IAM-authenticated `POST /handoffs` Lambda operation. It uses `amazon.titan-embed-text-v1`, requires exactly 1,536 embedding values, persists the complete handoff in one retryable CockroachDB transaction, and performs mandatory project-scoped cosine retrieval. External evidence is stored as reference metadata only. S3 is intentionally excluded from this slice.
 
+The separate judge route serves `GET /demo` from the same Lambda and accepts only `{"slot": <integer 1..100>}` at `POST /demo/run`. The server supplies the fixed sanitized project and seven-memory workflow. The proposed API key meters the run route but is not strong authorization. No demo URL or key exists until separately approved deployment.
+
 Run every local check:
 
 ```sh
@@ -32,7 +34,7 @@ npm run verify
 - `packages/embedding-bedrock`: strict Amazon Titan Embeddings G1 provider
 - `packages/production`: validated production handoff contract and orchestration
 - `apps/demo`: executable local handoff scenario
-- `apps/api`: dependency-injected Lambda handoff API with SSM, Bedrock, and CockroachDB runtime wiring
+- `apps/api`: dependency-injected Lambda production API, fixed judge-demo page and mapper, SSM, Bedrock, and CockroachDB runtime wiring
 - `apps/web`: restrained static flow scaffold with no fake controls
 - `migrations`: separately reviewed ordinary schema, vector-index, runtime-grant, and operator-contingency steps
 - `infra`: undeployed AWS SAM and proposed least-privilege IAM templates for Lambda, API Gateway, Bedrock, SSM, and logs
@@ -44,7 +46,7 @@ Every retrieval is scoped to exactly one project. Superseded records remain audi
 
 ## Pending controlled deployment work
 
-The CockroachDB runtime identity and grants remain an unapplied proposal. AWS resources and the encrypted connection parameter do not exist, Bedrock account access has not been tested, and no real Lambda-to-Bedrock-to-CockroachDB handoff has run. Managed MCP, a public demo, repository publication, and the demonstration video remain pending. See the [deployment proposal](docs/PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md), [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), and [architecture](docs/ARCHITECTURE.md).
+The CockroachDB runtime identity and grants remain an unapplied proposal. AWS resources, demo metering resources, and the encrypted connection parameter do not exist, Bedrock account access has not been tested, and no real Lambda-to-Bedrock-to-CockroachDB handoff has run. Managed MCP, public URL verification, repository publication, and the demonstration video remain pending. See the [deployment proposal](docs/PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md), [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), and [architecture](docs/ARCHITECTURE.md).
 
 ## License
 
