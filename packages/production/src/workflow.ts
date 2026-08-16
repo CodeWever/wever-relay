@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { memoryTypes, type EmbeddingProvider } from "../../core/src/index.js";
 import { TITAN_MAX_REVIEWED_INPUT_BYTES, TITAN_MAX_REVIEWED_INPUT_CHARACTERS } from "../../embedding-bedrock/src/limits.js";
 import type { PreparedEvidence, PreparedHandoff, PreparedMemory, ProductionEvidenceInput, ProductionHandoffInput, ProductionHandoffRepository, ProductionHandoffResult, ProductionMemoryInput } from "./types.js";
+import { atWorkflowStage } from "./diagnostics.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
@@ -18,15 +19,17 @@ export class ProductionHandoffService {
     validateInput(input);
     const seed = `${input.projectId}:${input.idempotencyKey}`;
     const receivingActorId = stableUuid(`${seed}:receiving-actor`);
-    const existing = await this.repository.findCompleted(input.projectId, input.idempotencyKey, receivingActorId);
+    const existing = await atWorkflowStage("completed_handoff_lookup", () =>
+      this.repository.findCompleted(input.projectId, input.idempotencyKey, receivingActorId)
+    );
     if (existing !== undefined) return existing;
 
     const evidence = prepareEvidence(input.evidence ?? [], seed);
     const evidenceIds = new Map(evidence.map((item) => [item.key, item.id]));
-    const [memoryEmbeddings, goalEmbedding] = await Promise.all([
+    const [memoryEmbeddings, goalEmbedding] = await atWorkflowStage("embedding_batch", () => Promise.all([
       Promise.all(input.memories.map((memory) => this.embeddings.embed(memoryEmbeddingText(memory)))),
       this.embeddings.embed(input.goal)
-    ]);
+    ]));
     const memories: PreparedMemory[] = input.memories.map((memory, index) => ({
       ...memory,
       id: stableUuid(`${seed}:memory:${memory.key}`),
@@ -54,7 +57,7 @@ export class ProductionHandoffService {
       goalEmbedding: requireDimension(goalEmbedding, this.embeddings.dimension),
       embeddingModel: this.embeddings.name
     };
-    return this.repository.persist(prepared);
+    return atWorkflowStage("transaction_begin", () => this.repository.persist(prepared));
   }
 }
 

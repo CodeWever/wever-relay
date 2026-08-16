@@ -3,6 +3,7 @@ import type { AuthorityLevel, MemoryType, Provenance } from "../../core/src/type
 import type { DatabasePacketSection, PacketMemory, PersistedPacketContent, PreparedHandoff, ProductionHandoffRepository, ProductionHandoffResult } from "../../production/src/types.js";
 import type { SqlExecutor, TransactionalDatabase } from "./database.js";
 import { retrieveActiveProjectMemory } from "./retrieval.js";
+import { atWorkflowStage } from "../../production/src/diagnostics.js";
 
 interface RetrievedMemoryRow {
   id: string;
@@ -61,53 +62,53 @@ LIMIT 1
 
   persist(prepared: PreparedHandoff): Promise<ProductionHandoffResult> {
     return this.database.transaction(async (transaction) => {
-      await persistIdentityAndSession(transaction, prepared);
-      const evidenceIds = await persistEvidence(transaction, prepared);
+      await atWorkflowStage("identity_persistence", () => persistIdentityAndSession(transaction, prepared));
+      const evidenceIds = await atWorkflowStage("evidence_persistence", () => persistEvidence(transaction, prepared));
       await persistMemories(transaction, prepared, evidenceIds);
-      await persistSupersession(transaction, prepared);
-      await transaction.query(`
+      await atWorkflowStage("relationship_persistence", () => persistSupersession(transaction, prepared));
+      await atWorkflowStage("request_persistence", () => transaction.query(`
 INSERT INTO continuation_requests
   (id, project_id, actor_id, goal, goal_sha256, idempotency_key, status)
 VALUES ($1::UUID, $2::UUID, $3::UUID, $4, $5, $6, 'pending')
 ON CONFLICT (id) DO NOTHING
-`, [prepared.requestId, prepared.input.projectId, prepared.receivingActorId, prepared.input.goal, sha256(prepared.input.goal), prepared.input.idempotencyKey]);
-      await insertAudit(transaction, prepared.auditIds.retrievalRequested, prepared.input.projectId, prepared.receivingActorId, "retrieval_requested", prepared.requestId, { goalSha256: sha256(prepared.input.goal) });
+`, [prepared.requestId, prepared.input.projectId, prepared.receivingActorId, prepared.input.goal, sha256(prepared.input.goal), prepared.input.idempotencyKey]));
+      await atWorkflowStage("request_persistence", () => insertAudit(transaction, prepared.auditIds.retrievalRequested, prepared.input.projectId, prepared.receivingActorId, "retrieval_requested", prepared.requestId, { goalSha256: sha256(prepared.input.goal) }));
 
-      const retrieved = await retrieveActiveProjectMemory<RetrievedMemoryRow>(
+      const retrieved = await atWorkflowStage("semantic_retrieval", () => retrieveActiveProjectMemory<RetrievedMemoryRow>(
         transaction,
         prepared.input.projectId,
         vectorLiteral(prepared.goalEmbedding),
         this.retrievalLimit
-      );
+      ));
       const retrievedMemoryIds = retrieved.map(({ id }) => id);
-      await insertAudit(transaction, prepared.auditIds.memoryRetrieved, prepared.input.projectId, prepared.receivingActorId, "memory_retrieved", prepared.requestId, { memoryIds: retrievedMemoryIds });
+      await atWorkflowStage("semantic_retrieval", () => insertAudit(transaction, prepared.auditIds.memoryRetrieved, prepared.input.projectId, prepared.receivingActorId, "memory_retrieved", prepared.requestId, { memoryIds: retrievedMemoryIds }));
 
       const packet = buildPacket(retrieved);
       const packetJson = JSON.stringify(packet);
-      await transaction.query(`
+      await atWorkflowStage("packet_persistence", () => transaction.query(`
 INSERT INTO continuation_packets
   (id, project_id, request_id, packet_content, packet_sha256)
 VALUES ($1::UUID, $2::UUID, $3::UUID, $4::JSONB, $5)
 ON CONFLICT (id) DO NOTHING
-`, [prepared.packetId, prepared.input.projectId, prepared.requestId, packetJson, sha256(packetJson)]);
+`, [prepared.packetId, prepared.input.projectId, prepared.requestId, packetJson, sha256(packetJson)]));
       for (const citation of packet.citations) {
-        await transaction.query(`
+        await atWorkflowStage("packet_persistence", () => transaction.query(`
 INSERT INTO packet_citations
   (project_id, packet_id, memory_id, section, ordinal)
 VALUES ($1::UUID, $2::UUID, $3::UUID, $4, $5)
 ON CONFLICT (project_id, packet_id, section, ordinal) DO NOTHING
-`, [prepared.input.projectId, prepared.packetId, citation.memoryId, citation.section, citation.ordinal]);
+`, [prepared.input.projectId, prepared.packetId, citation.memoryId, citation.section, citation.ordinal]));
       }
-      await insertAudit(transaction, prepared.auditIds.packetCreated, prepared.input.projectId, prepared.receivingActorId, "packet_created", prepared.packetId, { requestId: prepared.requestId, citedMemoryIds: packet.citations.map(({ memoryId }) => memoryId) });
+      await atWorkflowStage("packet_persistence", () => insertAudit(transaction, prepared.auditIds.packetCreated, prepared.input.projectId, prepared.receivingActorId, "packet_created", prepared.packetId, { requestId: prepared.requestId, citedMemoryIds: packet.citations.map(({ memoryId }) => memoryId) }));
 
-      await transaction.query(`
+      await atWorkflowStage("acknowledgment_persistence", () => transaction.query(`
 INSERT INTO packet_acknowledgments (id, project_id, packet_id, actor_id)
 VALUES ($1::UUID, $2::UUID, $3::UUID, $4::UUID)
 ON CONFLICT (id) DO NOTHING
-`, [prepared.acknowledgmentId, prepared.input.projectId, prepared.packetId, prepared.receivingActorId]);
-      await insertAudit(transaction, prepared.auditIds.packetAcknowledged, prepared.input.projectId, prepared.receivingActorId, "packet_acknowledged", prepared.packetId, { acknowledgmentId: prepared.acknowledgmentId });
-      await transaction.query("UPDATE continuation_requests SET status = 'completed', completed_at = now() WHERE project_id = $1::UUID AND id = $2::UUID", [prepared.input.projectId, prepared.requestId]);
-      await transaction.query("UPDATE work_sessions SET ended_at = now() WHERE project_id = $1::UUID AND id = $2::UUID", [prepared.input.projectId, prepared.sessionId]);
+`, [prepared.acknowledgmentId, prepared.input.projectId, prepared.packetId, prepared.receivingActorId]));
+      await atWorkflowStage("acknowledgment_persistence", () => insertAudit(transaction, prepared.auditIds.packetAcknowledged, prepared.input.projectId, prepared.receivingActorId, "packet_acknowledged", prepared.packetId, { acknowledgmentId: prepared.acknowledgmentId }));
+      await atWorkflowStage("workflow_finalization", () => transaction.query("UPDATE continuation_requests SET status = 'completed', completed_at = now() WHERE project_id = $1::UUID AND id = $2::UUID", [prepared.input.projectId, prepared.requestId]));
+      await atWorkflowStage("workflow_finalization", () => transaction.query("UPDATE work_sessions SET ended_at = now() WHERE project_id = $1::UUID AND id = $2::UUID", [prepared.input.projectId, prepared.sessionId]));
 
       return {
         projectId: prepared.input.projectId,
@@ -163,27 +164,27 @@ RETURNING id
 
 async function persistMemories(transaction: SqlExecutor, prepared: PreparedHandoff, evidenceIds: ReadonlyMap<string, string>): Promise<void> {
   for (const memory of prepared.memories) {
-    await transaction.query(`
+    await atWorkflowStage("memory_persistence", () => transaction.query(`
 INSERT INTO memory_records
   (id, project_id, session_id, actor_id, type, authority, content, reasoning,
    content_sha256, provenance_type, provenance_uri)
 VALUES ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (id) DO NOTHING
-`, [memory.id, prepared.input.projectId, prepared.sessionId, prepared.recordingActorId, memory.type, memory.authority, memory.content, memory.reasoning ?? null, memory.contentSha256, memory.provenanceType, memory.provenanceUri ?? null]);
-    await transaction.query(`
+`, [memory.id, prepared.input.projectId, prepared.sessionId, prepared.recordingActorId, memory.type, memory.authority, memory.content, memory.reasoning ?? null, memory.contentSha256, memory.provenanceType, memory.provenanceUri ?? null]));
+    await atWorkflowStage("embedding_persistence", () => transaction.query(`
 INSERT INTO memory_embeddings
   (project_id, memory_id, embedding_model, embedding)
 VALUES ($1::UUID, $2::UUID, $3, $4::VECTOR)
 ON CONFLICT (project_id, memory_id) DO NOTHING
-`, [prepared.input.projectId, memory.id, prepared.embeddingModel, vectorLiteral(memory.embedding)]);
+`, [prepared.input.projectId, memory.id, prepared.embeddingModel, vectorLiteral(memory.embedding)]));
     for (const evidenceKey of memory.evidenceKeys ?? []) {
       const evidenceId = evidenceIds.get(evidenceKey);
       if (evidenceId === undefined) throw new Error(`Missing prepared evidence: ${evidenceKey}`);
-      await transaction.query(`
+      await atWorkflowStage("relationship_persistence", () => transaction.query(`
 INSERT INTO memory_evidence (project_id, memory_id, evidence_id)
 VALUES ($1::UUID, $2::UUID, $3::UUID)
 ON CONFLICT (project_id, memory_id, evidence_id) DO NOTHING
-`, [prepared.input.projectId, memory.id, evidenceId]);
+`, [prepared.input.projectId, memory.id, evidenceId]));
     }
   }
 }

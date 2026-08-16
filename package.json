@@ -19,8 +19,9 @@
     "validate:lambda": "node scripts/validate-lambda-package.mjs",
     "package:lambda": "npm run build:lambda && cd .aws-sam/local && zip -q -X relay-lambda.zip handler.mjs && cd ../.. && npm run validate:lambda",
     "validate:sql": "node scripts/validate-migrations.mjs",
+    "validate:grants": "node scripts/validate-runtime-grants.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
-    "verify": "npm run test && npm run typecheck && npm run lint && npm run build && npm run package:lambda && npm run validate:sql && npm run scan:secrets"
+    "verify": "npm run test && npm run typecheck && npm run lint && npm run build && npm run package:lambda && npm run validate:sql && npm run validate:grants && npm run scan:secrets"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",

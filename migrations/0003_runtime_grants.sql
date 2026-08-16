@@ -29,17 +29,22 @@ GRANT INSERT ON TABLE
   audit_events
   TO wever_relay_app;
 
--- Runtime reads are limited to idempotency recovery, evidence de-duplication,
--- and active project-scoped semantic retrieval.
+-- SELECT covers explicit reads plus every INSERT ... ON CONFLICT target,
+-- because CockroachDB requires SELECT authority for conflict handling.
 GRANT SELECT ON TABLE
+  projects,
+  actors,
   work_sessions,
   evidence_references,
   memory_records,
+  memory_evidence,
   memory_supersessions,
   memory_embeddings,
   continuation_requests,
   continuation_packets,
-  packet_acknowledgments
+  packet_citations,
+  packet_acknowledgments,
+  audit_events
   TO wever_relay_app;
 
 -- These are the only state transitions in the current model. CockroachDB

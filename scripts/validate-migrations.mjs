@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { validateRuntimeGrantContract } from "./runtime-grant-contract.mjs";
 
 const files = [
   "migrations/0001_domain.sql",
@@ -29,6 +30,7 @@ const grants = readFileSync(files[2], "utf8").replaceAll(/--.*$/gm, "");
 if (/\bCREATE\s+(?:USER|ROLE)\b/i.test(grants)) failures.push(`${files[2]}: identity creation must remain separate`);
 if (/\bGRANT\s+(?:ALL|CREATE|DELETE|DROP)\b/i.test(grants)) failures.push(`${files[2]}: overbroad or destructive runtime grant found`);
 if (!/\bTO\s+wever_relay_app\b/i.test(grants)) failures.push(`${files[2]}: runtime grantee missing`);
+failures.push(...validateRuntimeGrantContract().failures.map((failure) => `${files[2]}: ${failure}`));
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));

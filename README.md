@@ -2,7 +2,7 @@
 
 Wever Relay is durable project memory for AI work across sessions and agent handoffs. It records attributable, append-only memories and produces a narrowly relevant continuation packet whose claims cite source memory IDs.
 
-> Status: production vertical slice and fixed judge-demo hardening implemented locally. The reviewed CockroachDB schema and Distributed Vector Index are live and catalog-verified. The reviewed IAM role, log group, and inactive Lambda exist in `us-west-2`, but API Gateway and the public demo URL do not. Lambda, Amazon Bedrock, CockroachDB persistence, and Managed MCP have not yet completed a real end-to-end run.
+> Status: the CockroachDB schema and Distributed Vector Index are live and catalog-verified. The reviewed Lambda, API Gateway, fixed demo routes, API key metering, and usage plan exist in `us-west-2`. Public `GET /demo` and authorization boundaries passed. The first authorized slot failed, and Lambda is disabled with reserved concurrency 0. The confirmed runtime-grant defect and a sanitized diagnostic replacement are repaired locally but unapplied. No real golden path or Managed MCP proof has passed.
 
 No pre-existing application code was incorporated. The repository has no Git remote.
 
@@ -19,7 +19,7 @@ The demo creates an unrelated sample project, records Agent A's work, supersedes
 
 The controlled production boundary is one IAM-authenticated `POST /handoffs` Lambda operation. It uses `amazon.titan-embed-text-v1`, requires exactly 1,536 embedding values, persists the complete handoff in one retryable CockroachDB transaction, and performs mandatory project-scoped cosine retrieval. External evidence is stored as reference metadata only. S3 is intentionally excluded from this slice.
 
-The separate judge route serves `GET /demo` from the same Lambda and accepts only `{"slot": <integer 1..100>}` at `POST /demo/run`. The server supplies the fixed sanitized project and seven-memory workflow. The proposed API key meters the run route but is not strong authorization. Standard deployment uses reserved concurrency 2. A reduced-account fallback is allowed only at an exact account quota of 10, omits positive reserved concurrency, and tightens metering to rate 1, burst 1, and quota 250 per month. No demo URL or key exists yet.
+The separate judge route serves `GET /demo` from the same Lambda and accepts only `{"slot": <integer 1..100>}` at `POST /demo/run`. The server supplies the fixed sanitized project and seven-memory workflow. The deployed API key meters the run route but is not strong authorization. Reduced-account fallback uses rate 1, burst 1, and quota 250 per month. Lambda remains disabled until the separately controlled grant and diagnostic-artifact procedure passes.
 
 Run every local check:
 
@@ -37,16 +37,16 @@ npm run verify
 - `apps/api`: dependency-injected Lambda production API, fixed judge-demo page and mapper, SSM, Bedrock, and CockroachDB runtime wiring
 - `apps/web`: restrained static flow scaffold with no fake controls
 - `migrations`: separately reviewed ordinary schema, vector-index, runtime-grant, and operator-contingency steps
-- `infra`: undeployed AWS SAM and proposed least-privilege IAM templates for Lambda, API Gateway, Bedrock, SSM, and logs
+- `infra`: local AWS SAM review mirror and least-privilege IAM templates for the direct deployment
 - `docs`: architecture, data, security, contest, MCP, AWS, and build records
 
 ## Non-negotiable invariants
 
 Every retrieval is scoped to exactly one project. Superseded records remain auditable but cannot appear as active guidance. Semantic similarity affects relevance only, never authority. A next action appears as authorized only when an attributable record has `approved` or `mandated` authority. Evidence references remain distinct from interpretations.
 
-## Pending controlled deployment work
+## Pending controlled repair and proof
 
-The CockroachDB runtime identity and grants remain an unapplied proposal. AWS resources, demo metering resources, and the encrypted connection parameter do not exist, Bedrock account access has not been tested, and no real Lambda-to-Bedrock-to-CockroachDB handoff has run. Managed MCP, public URL verification, repository publication, and the demonstration video remain pending. See the [deployment proposal](docs/PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md), [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), and [architecture](docs/ARCHITECTURE.md).
+The five-table additive `SELECT` repair, sanitized diagnostic artifact, slot 1 state inspection, controlled retry, Managed MCP proof, repository publication, and demonstration video remain pending. No change may be applied while Lambda is disabled without separate approval. See the [diagnostic and grant repair](docs/RUNTIME_DIAGNOSTICS_AND_GRANT_REPAIR.md), [deployment proposal](docs/PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md), [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), and [architecture](docs/ARCHITECTURE.md).
 
 ## License
 

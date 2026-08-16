@@ -25,7 +25,7 @@ Testing access must be available free of charge through a website, functioning d
 - AWS Lambda: the API will capture memory, retrieve context, build packets, acknowledge handoffs, and record audit events.
 - Amazon Bedrock Titan Embeddings G1: the Lambda workflow will create exactly 1,536-dimension vectors using `amazon.titan-embed-text-v1`.
 
-The schema and Distributed Vector Index are reported live and verified. Lambda, Bedrock, Managed MCP, and the complete real workflow must still perform this visible work before submission. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
+The schema, Distributed Vector Index, Lambda, API Gateway, public demo page, and route authorization boundaries are live. The first authorized slot failed on the production workflow. The grant repair and diagnostic artifact are local only, and the complete real workflow and Managed MCP proof must still pass before submission. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
 
 ## Submission readiness checklist
 
@@ -39,11 +39,10 @@ Locally complete:
 
 Still required before submission:
 
-- Approved CockroachDB runtime identity, applied and catalog-verified runtime grants, with no inherited schema `CREATE`.
-- SSM SecureString created through the approved secret boundary.
-- Target-account Titan G1 availability and permission verification in `us-west-2`.
-- Completion of the paused direct-ZIP AWS deployment. The reviewed IAM role, policy, log group, and inactive Lambda exist; API Gateway, the public URL, and a real Lambda-to-Bedrock-to-CockroachDB golden path remain pending.
-- Public demo URL tested from a clean browser, including missing-key failure, first run, and replay.
+- Apply and catalog-verify the five-table runtime grant repair, with no inherited schema `CREATE` or unexpected authority.
+- Inspect slot 1 state and deploy the separately reviewed sanitized diagnostic artifact while Lambda stays disabled.
+- Complete the real Lambda-to-Bedrock-to-CockroachDB golden path and exact replay.
+- Re-verify the public demo from a clean browser after the repair.
 - Live project-scoped Distributed Vector Index plan evidence for the exact query.
 - Separate live read-only Managed MCP verification and video evidence.
 - Public repository, final setup documentation, sub-three-minute video, and Devpost submission.

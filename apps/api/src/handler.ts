@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context } from "aws-lambda";
 import type { ProductionHandoffInput, ProductionHandoffResult } from "../../../packages/production/src/types.js";
+import { atWorkflowStage, sanitizeWorkflowError } from "../../../packages/production/src/diagnostics.js";
 import { HandoffInputError } from "../../../packages/production/src/workflow.js";
 import { buildDemoHandoffInput, buildDemoResult, DEMO_HTML, DEMO_MAX_BODY_BYTES, type DemoRunInput } from "./demo.js";
 import { getProductionWorkflow } from "./runtime.js";
@@ -9,8 +10,9 @@ export interface HandoffWorkflow {
 }
 
 export type WorkflowLoader = () => Promise<HandoffWorkflow>;
+export type DemoResultBuilder = (slot: number, result: ProductionHandoffResult) => unknown;
 
-export function createHandler(loadWorkflow: WorkflowLoader = getProductionWorkflow) {
+export function createHandler(loadWorkflow: WorkflowLoader = getProductionWorkflow, buildResult: DemoResultBuilder = buildDemoResult) {
   return async (event: APIGatewayProxyEvent, context: Context): Promise<APIGatewayProxyResult> => {
     context.callbackWaitsForEmptyEventLoop = false;
     if (event.httpMethod === "GET" && event.path === "/demo") return htmlResponse(DEMO_HTML);
@@ -20,10 +22,12 @@ export function createHandler(loadWorkflow: WorkflowLoader = getProductionWorkfl
       const demoInput = demoRun ? parseDemoBody(event) : undefined;
       const input = demoInput === undefined ? parseProductionBody(event) : buildDemoHandoffInput(demoInput.slot);
       const result = await (await loadWorkflow()).execute(input);
-      return response(result.replayed ? 200 : 201, demoInput === undefined ? result : buildDemoResult(demoInput.slot, result));
+      return await atWorkflowStage("response_construction", () =>
+        response(result.replayed ? 200 : 201, demoInput === undefined ? result : buildResult(demoInput.slot, result))
+      );
     } catch (error) {
       if (error instanceof HandoffInputError || error instanceof SyntaxError) return response(400, { error: error.message });
-      console.error("Relay request failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
+      console.error("Relay request failed", sanitizeWorkflowError(error, "response_construction"));
       return response(500, { error: "The handoff could not be completed" });
     }
   };

@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from "pg";
+import { atWorkflowStage, unwrapWorkflowError } from "../../production/src/diagnostics.js";
 
 export interface SqlExecutor {
   query<T>(sql: string, parameters?: readonly unknown[]): Promise<readonly T[]>;
@@ -23,7 +24,7 @@ export class CockroachDatabase implements TransactionalDatabase {
   }
 
   async transaction<T>(operation: (transaction: SqlExecutor) => Promise<T>): Promise<T> {
-    const client = await this.pool.connect();
+    const client = await atWorkflowStage("transaction_begin", () => this.pool.connect());
     try {
       return await runCockroachTransaction(new PgClientExecutor(client), operation, this.options);
     } finally {
@@ -43,10 +44,10 @@ export async function runCockroachTransaction<T>(
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1) throw new Error("maxAttempts must be a positive integer");
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    await client.query("BEGIN");
+    await atWorkflowStage("transaction_begin", () => client.query("BEGIN"));
     try {
       const result = await operation(client);
-      await client.query("COMMIT");
+      await atWorkflowStage("workflow_finalization", () => client.query("COMMIT"));
       return result;
     } catch (error) {
       await rollbackQuietly(client);
@@ -58,7 +59,8 @@ export async function runCockroachTransaction<T>(
 }
 
 export function isRetryableTransactionError(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "40001";
+  const source = unwrapWorkflowError(error);
+  return typeof source === "object" && source !== null && "code" in source && source.code === "40001";
 }
 
 async function rollbackQuietly(client: SqlExecutor): Promise<void> {

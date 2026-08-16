@@ -18,7 +18,7 @@ flowchart LR
   ACK --> API
 ```
 
-The production code implements these boundaries, but the diagram is not a claim of deployment or live end-to-end verification.
+The production code and bounded AWS surface implement these boundaries. The first live slot did not complete, so the diagram is not a claim of a verified end-to-end workflow.
 
 ## Boundaries
 
@@ -27,6 +27,8 @@ The core owns authority checks, project scope, supersession, retrieval selection
 The CockroachDB package implements PostgreSQL-wire persistence with bounded retries for SQLSTATE `40001`. One transaction persists the handoff and performs semantic retrieval with both memory and embedding rows constrained to the same project before cosine ordering. The live query plan still requires controlled `EXPLAIN` verification.
 
 Application data transactions remain distinct from schema migration. CockroachDB DDL is applied as ordered individual implicit transactions, with ordinary schema, vector-index creation, and runtime grants in separate files. The runtime identity receives no DDL authority.
+
+Every production failure is assigned a closed workflow stage. The handler reconstructs a diagnostic from an explicit allowlist instead of serializing the source exception. CockroachDB `ON CONFLICT` targets require both `INSERT` and `SELECT`; the runtime grant validator derives that requirement from every persistence SQL literal and rejects drift.
 
 Embedding providers return fixed-dimension vectors. The production provider invokes Amazon Titan Embeddings G1 with model ID `amazon.titan-embed-text-v1` and rejects every response that is not exactly 1,536 finite numbers. Changing the model or dimension requires a new migration, model versioning, and re-embedding plan. The local deterministic adapter remains only 32 dimensions and is deliberately incompatible with claims of production verification.
 
@@ -60,4 +62,4 @@ The deployment has two explicit containment modes. Standard mode requires Lambda
 
 The local scenario exercises steps 2 through 7 in memory. UUIDs and timestamps vary per run. It proves domain behavior, not cloud behavior.
 
-The judge demo route has local dependency-injected coverage through the production service and CockroachDB adapter boundary. The reviewed IAM role, log group, and inactive Lambda exist, but no Lambda, Bedrock, CockroachDB, API Gateway, or public URL golden path has run at this checkpoint.
+The judge demo route has local dependency-injected coverage through the production service and CockroachDB adapter boundary. The deployed public page and authorization boundaries passed, but the first authorized slot failed. Lambda remains disabled pending the separately approved grant repair and diagnostic artifact.

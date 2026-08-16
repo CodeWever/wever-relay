@@ -148,3 +148,25 @@ Local verification evidence:
 - `git diff --check` passed. No credential, secret value, API key, database URL, external invocation, API Gateway resource, or other AWS mutation was introduced during the checkpoint.
 
 Live resumption remains gated on exact account and region identity, applied account concurrency still equal to 10, no positive function reservation, exact role, policy, log group, Lambda configuration and code hash, and absence of API Gateway, API-key, and usage-plan collisions. If account concurrency has changed to at least 12, standard mode and reserved concurrency 2 replace fallback. Any other difference is a stop condition.
+
+## August 15, 2026 sanitized diagnostics and runtime-grant repair
+
+Scope: local repair from commit `dff85694108f3d4fd289d1d8150b931a5e76f663`. Lambda remained disabled according to the operator-supplied reserved-concurrency-zero checkpoint. No AWS, CockroachDB, Bedrock, SSM, API Gateway, IAM, Managed MCP, GitHub, credential, or judge-key operation occurred. The only network access was the required read-only npm advisory lookup.
+
+Added a closed seventeen-stage diagnostic vocabulary and stage wrappers at the runtime, embedding, transaction, persistence, retrieval, and response boundaries. The handler reconstructs a log object from exactly ten allowed keys and preserves the generic public 500. Diagnostic string values must also match bounded safe formats. The original exception, message, stack, SQL, parameters, bodies, headers, credentials, URLs, application content, vectors, and arbitrary enumerable fields are not serialized.
+
+Repaired `0003_runtime_grants.sql` by adding `SELECT` to exactly the five previously omitted `ON CONFLICT` targets: `projects`, `actors`, `memory_evidence`, `packet_citations`, and `audit_events`. The resulting exact contract is `CONNECT` on one database, schema `USAGE`, enum `USAGE` on seven types, `INSERT` and `SELECT` on thirteen tables, and `UPDATE` on two tables. It contains no `DELETE`, DDL, role management, cluster setting, system, administrative, or grant-option authority. A source-derived validator recursively scans the CockroachDB adapter, checks every insert, conflict target, update, delete, explicit select, and enum, rejects unsupported grants and runtime DDL, and includes a mutation test proving a future ungranted upsert fails.
+
+Local verification evidence:
+
+- Complete suite: 11 test files and 37 tests passed. This includes seven required stage fault injections, unsafe allowlist-value rejection, transaction retry coverage, infrastructure assertions, production workflow integration, and the pure-ESM regression and import tests.
+- Strict TypeScript type checking, type-aware ESLint, TypeScript build, Lambda bundle build, migration validation, exact grant validation, and secret scan passed. The secret scan covered 67 repository files.
+- The package validator imported the fresh ESM bundle in an empty environment, confirmed the handler export, exercised safe `GET /demo`, found no credential-shaped value, and proved the ZIP contains only the byte-identical root-level `handler.mjs`.
+- Full and production-only network-backed npm audits each reported zero vulnerabilities.
+- SAM YAML syntax and all infrastructure JSON parsed. Automated infrastructure tests passed. SAM CLI semantic validation remained unavailable and is not represented as completed.
+- A disposable copy with no Git metadata, dependencies, build output, coverage, or Lambda artifact completed `npm ci --offline` with 201 packages and then passed `npm run verify` in full.
+- The generated bundle and ZIP contain none of the synthetic forbidden diagnostic values used by the redaction tests.
+- `0001_domain.sql` remains `c8ceeb3df3c7a2accbe6ac0f93c7465d7564202970d4ac430552fdf327021c67`; `0002_vector_index.sql` remains `eb0357539672b92bba26dd79c2795f62143d2fd53d1d16a02729cf2fc20da148`; repaired `0003_runtime_grants.sql` is `2e46b7d359c59aaf6dfe000f9160f1c3d6d3f40c313416ef3ee1a77fa913456a`.
+- The local replacement ZIP is 320,049 bytes, SHA-256 `7eceb0f7b21b72f1e80f6e332b285c7e136bc6c1ceaa4758cfe7deb7bb18169a`, and AWS CodeSha256 `fs6w97IbcvHoD24zKyhcfhNrxsHOqkdYz+fet7sYFpo=`. It differs from the deployed `K8UED78cIAmBCFRpOjiOXysqz1gOffrVQydpE0xk++E=`.
+
+The additive grant, slot-state inspection, catalog verification, artifact upload, re-enablement, invocation, and retry remain unexecuted. Their dependency order and stop conditions are in `RUNTIME_DIAGNOSTICS_AND_GRANT_REPAIR.md`.

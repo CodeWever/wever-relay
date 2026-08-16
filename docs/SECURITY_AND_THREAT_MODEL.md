@@ -12,9 +12,11 @@ Authority is structured data assigned by deterministic policy, never extracted f
 
 Supersession is an append-only edge. Old records remain visible to audit, while active retrieval excludes them. Database constraints prevent self-links and duplicate outgoing replacements, while the domain service rejects longer cycles. Packet citations make every included claim traceable to a memory ID. Content and evidence SHA-256 hashes expose accidental or malicious mutation.
 
-No logs may contain credentials, full connection strings, OAuth tokens, evidence bytes, or unredacted sensitive memory. Structured logs should use IDs, operation names, outcome, latency, and hashes. Error responses must not echo backend values.
+No logs may contain credentials, full connection strings, OAuth tokens, evidence bytes, or unredacted sensitive memory. Production failure logs are reconstructed from the closed allowlist in `RUNTIME_DIAGNOSTICS_AND_GRANT_REPAIR.md`; the original error object is never serialized. Error responses must not echo backend values.
 
 Schema migration authority and runtime authority are separate. The planned `wever_relay_app` identity receives data access only, with no administrator membership, role management, cluster settings, object ownership, schema creation, delete, or grant option. Table-level update is limited to work-session and continuation-request state transitions and must be audited by the application.
+
+CockroachDB requires `SELECT` on every `INSERT ... ON CONFLICT` target. Because every runtime insert uses conflict handling, the repaired contract includes table-wide `SELECT` on all thirteen insert targets. Five of those reads exist only for conflict handling: `projects`, `actors`, `memory_evidence`, `packet_citations`, and `audit_events`. The privilege is not restricted to the fixed project or selected columns. Application SQL must preserve exact `project_id` predicates, and the fixed demo must continue rejecting caller-supplied project identifiers.
 
 CockroachDB ordinary table grants cannot restrict `UPDATE` to selected columns. The frozen proposal therefore accepts table-wide `UPDATE` on only `work_sessions` and `continuation_requests`. The adapter issues updates only for `ended_at`, `status`, and `completed_at`. This is an accepted least-privilege limitation, not a claim of column-level enforcement.
 
