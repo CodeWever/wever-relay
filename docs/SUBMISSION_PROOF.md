@@ -82,9 +82,11 @@ These counts, deterministic identifiers, idempotency key, and database constrain
 
 ## Managed MCP checkpoint
 
-Managed MCP verification was not performed at this checkpoint. No authenticated CockroachDB Managed MCP server, `select_query` tool, or CockroachDB MCP resource was present in the active tool registry or configured MCP resource catalog. Per the safety boundary, no OAuth flow, credential request, or substitute SQL-runtime connection was started.
+An authenticated, single-cluster CockroachDB Cloud Managed MCP connection independently reverified the fixed project through OAuth `mcp:read` access. All 13 deterministic counts matched, the packet and acknowledgment existed, all six citations referenced active memory, the superseded memory was excluded, four audit events matched, deterministic identifiers matched, and no duplicate workflow rows were found.
 
-Required remaining proof: use an approved single-cluster, read-only Managed MCP connection to visibly verify the packet, acknowledgment, ordered citations, active memory, excluded superseded memory, audit evidence, and deterministic counts recorded above.
+Live schema metadata confirmed `memory_embeddings_project_cosine_idx` on the project-prefixed `VECTOR(1536)` embedding column with `vector_cosine_ops`. A sanitized read-only `explain_query` preserved the project, supersession, authority, ordering, and limit requirements, but selected ordinary indexes rather than the Distributed Vector Index. The conservative conclusion is `VECTOR INDEX EXISTS, QUERY-PLAN USAGE NOT PROVEN`.
+
+See [Managed MCP and vector-index proof](MANAGED_MCP_AND_VECTOR_INDEX_PROOF.md) for the tool allowlist, complete count table, integrity checks, sanitized plan, and safety record.
 
 ## Current availability
 
