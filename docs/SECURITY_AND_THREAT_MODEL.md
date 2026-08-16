@@ -22,7 +22,9 @@ CockroachDB ordinary table grants cannot restrict `UPDATE` to selected columns. 
 
 The browser demo is not a general application API. It accepts only `{"slot": <integer 1..100>}` as `application/json`, rejects bodies over 256 bytes and every extra property before loading runtime dependencies, and maps the slot to fixed server-side sanitized values. Production input remains unavailable through that route.
 
-The demo API key is a metering identifier, not strong authorization. It is kept only in page memory and a request header. Judges receive no AWS keys. API Gateway quotas are best effort, so reserved concurrency, fixed token input, deterministic slots, monitoring, and a concurrency-zero kill switch provide additional containment.
+The demo API key is a metering identifier, not strong authorization. It is kept only in page memory and a request header. Judges receive no AWS keys. API Gateway quotas are best effort, so concurrency controls, fixed token input, deterministic slots, monitoring, and a concurrency-zero kill switch provide additional containment.
+
+Standard deployment mode requires function reserved concurrency 2, rate 2, burst 2, and a monthly quota of 300. Reduced-account fallback is permitted only while the live Lambda account concurrency quota equals 10. It omits a positive function reservation and tightens API Gateway to rate 1, burst 1, and quota 250 per month. The fallback account-wide ceiling still permits as many as 10 concurrent executions, and API Gateway throttles and quotas remain best effort. This is weaker than reserved concurrency 2. Fixed slots and completed replay checks bound legitimate successful first runs, but concurrent initial attempts and failed transactions can still add limited work. The operator must monitor the live proof and disable the demo immediately after judging.
 
 ## Principal threats
 
@@ -33,11 +35,11 @@ The demo API key is a metering identifier, not strong authorization. It is kept 
 - Evidence tampering: store only reference metadata in Relay, require a SHA-256 value, and verify externally managed evidence against that hash before trust. Evidence bytes and storage policy remain outside the frozen slice.
 - MCP overreach: prefer OAuth, bind the single cluster, use a narrow database role, begin read-only, review tool audit activity, and never expose organization-wide access to a judge.
 - Credential disclosure: store the database connection in an approved secrets facility or encrypted SSM parameter, inject only at runtime, redact it, rotate after incidents, and never persist it in Relay tables.
-- Resource exhaustion: cap embedding input at 4,000 characters and 8,000 UTF-8 bytes, retain memory and evidence counts, limit the vector query, accept only 100 fixed demo slots, target 2 requests per second with burst 2 and a monthly quota of 300, and reserve Lambda concurrency at 2. Monitor CockroachDB request units and Bedrock invocation volume. Quotas are not hard cost ceilings.
+- Resource exhaustion: cap embedding input at 4,000 characters and 8,000 UTF-8 bytes, retain memory and evidence counts, limit the vector query, and accept only 100 fixed demo slots. Standard mode targets rate 2, burst 2, quota 300, and reserved concurrency 2. Reduced-account fallback requires an exact account quota of 10, no positive reservation, rate 1, burst 1, and quota 250. Monitor CockroachDB request units and Bedrock invocation volume. Quotas are not hard cost ceilings.
 - Replay and duplicate acknowledgment: add API idempotency keys and preserve unique packet, actor acknowledgment constraints.
 
 ## Remaining security work
 
 The production API uses IAM authentication, but caller-to-project authorization is not implemented and its request supplies `projectId`. Controlled production use must remain limited to approved signed operators and sanitized projects until an edge authorization policy exists. The judge route avoids that exposure by fixing the project on the server.
 
-Rate, quota, concurrency, body, and Titan bounds are implemented as local definitions but are not cloud-verified. API Gateway quota enforcement is best effort, and simultaneous first attempts can duplicate embedding work before one transaction wins. Audit retention review, budgets, incident response, and external penetration testing remain incomplete. No cloud security control has been functionally verified.
+The fallback rate, quota, concurrency, body, and Titan bounds are locally defined but the API controls are not yet cloud-verified. API Gateway quota enforcement is best effort, and simultaneous first attempts can duplicate embedding work before one transaction wins. The existing Lambda, IAM role, policy, and log group are idle and have not completed a live invocation. Audit retention review, budgets, incident response, and external penetration testing remain incomplete.

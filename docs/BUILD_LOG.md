@@ -128,3 +128,23 @@ Split the deployment policy into temporary collection-create bootstrap and exact
 ### Remaining live boundary
 
 The fixed demo and cloud controls are source definitions only. Controlled cutover still requires the approved runtime identity and grants with no inherited `CREATE`, the SSM SecureString, Titan availability, bootstrap and steady-state IAM review, direct-ZIP deployment, clean-client browser proof, first-run and replay evidence, exact live vector plan, and separate single-cluster read-only Managed MCP verification. The API Gateway quota is best effort and no absolute dollar ceiling is claimed.
+
+## August 15, 2026 reduced-account containment fallback
+
+Scope: implement and verify the approved fallback after AWS reported an applied Lambda account concurrency quota of 10, rejected reserved concurrency 2 because all 10 units must remain unreserved, and rejected a Service Quotas request for 12 before creating a request record. Existing idle AWS resources were not rolled back or changed during this local phase.
+
+Added an explicit two-mode infrastructure contract. Standard mode still requires reserved concurrency 2 with API Gateway rate 2, burst 2, and quota 300 per month. Reduced-account fallback is permitted only when the live account concurrency quota equals exactly 10. It omits positive function reserved concurrency and requires rate 1, burst 1, and quota 250 per month. The SAM review mirror contains an exact-quota rule and conditionally omits the concurrency property. `infra/deployment-modes.json` records the same values for direct review and automated tests.
+
+The security, architecture, deployment, contest, README, and local-status records now state that fallback can permit as many as 10 concurrent executions, API Gateway controls are best effort, and fallback is weaker than reserved concurrency 2. Fixed inputs, fixed project scope, 100 deterministic slots, completed replay before Bedrock, and concurrency-zero emergency disable remain compensating controls. Concurrent first attempts and failed transactions can still add limited work, so the demo must be disabled immediately after judging.
+
+Local verification evidence:
+
+- Complete suite: 8 test files and 24 tests passed.
+- The infrastructure test proves the exact fallback quota precondition, no positive fallback reservation, rate 1, burst 1, quota 250, unchanged `AWS_IAM` production route, public `GET /demo`, API-key-metered `POST /demo/run`, and standard reserved concurrency 2.
+- Strict TypeScript type check, type-aware ESLint, production build, local simulation, migration validator, and secret scanner passed.
+- All infrastructure JSON files parsed, SAM YAML syntax parsed, the Lambda bundle exported `handler`, and the ZIP contained only root-level `handler.mjs`.
+- Network-backed `npm audit --audit-level=low` reported 0 vulnerabilities.
+- A disposable copy without Git metadata, dependencies, build output, coverage, or Lambda artifacts installed 201 packages with `npm ci --offline` and passed `npm run verify` in full.
+- `git diff --check` passed. No credential, secret value, API key, database URL, external invocation, API Gateway resource, or other AWS mutation was introduced during the checkpoint.
+
+Live resumption remains gated on exact account and region identity, applied account concurrency still equal to 10, no positive function reservation, exact role, policy, log group, Lambda configuration and code hash, and absence of API Gateway, API-key, and usage-plan collisions. If account concurrency has changed to at least 12, standard mode and reserved concurrency 2 replace fallback. Any other difference is a stop condition.

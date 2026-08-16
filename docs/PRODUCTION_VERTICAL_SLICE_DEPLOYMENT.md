@@ -1,6 +1,6 @@
 # Production vertical slice deployment proposal
 
-Status: local proposal only on August 14, 2026. No command in this document has been run against AWS or CockroachDB.
+Status: reduced-account fallback checkpoint implemented and locally verified on August 15, 2026. The reviewed IAM role and inline policy, 30-day log group, and inactive Lambda have been created in account `470115905154` in `us-west-2`. API Gateway, its routes and stage, the API key, the usage plan, and the public demo URL do not yet exist. No Lambda, Bedrock, or CockroachDB invocation has occurred through this deployment.
 
 ## Frozen access model
 
@@ -25,14 +25,33 @@ The reviewed direct-ZIP change set in `us-west-2` creates only:
 1. REST API Gateway API `wever-relay-api` and stage `demo`.
 2. API methods `POST /handoffs`, `GET /demo`, and `POST /demo/run` with the access rules above.
 3. One generated API key, one usage plan named `wever-relay-judge-demo`, and their association.
-4. Arm64 Lambda function `wever-relay-api`, Node.js 22, 512 MB, 60-second timeout, and reserved concurrency 2.
+4. Arm64 Lambda function `wever-relay-api`, Node.js 22, 512 MB, and a 60-second timeout. Standard mode reserves concurrency 2. Reduced-account fallback omits positive function concurrency only while the live account quota is exactly 10.
 5. IAM execution role `wever-relay-lambda-runtime`.
 6. CloudWatch log group `/aws/lambda/wever-relay-api` with 30-day retention.
 7. Three route-specific Lambda resource-policy statements allowing only the created API to invoke those methods.
 
 The change set creates no S3 bucket, VPC, NAT gateway, ECR repository, database, CockroachDB object, database identity, SSM parameter, KMS key, DNS record, CloudFront distribution, WAF, Managed MCP connection, or repository resource.
 
-`infra/template.yaml` is a local SAM review mirror. It is not the direct deployment transport. It expresses reserved concurrency 2, the default IAM authorizer, route overrides, and the per-API usage plan with rate 2 requests per second, burst 2, and quota 300 requests per month. SAM deployment is excluded because its normal artifact flow uses S3.
+`infra/template.yaml` is a local SAM review mirror. It is not the direct deployment transport. `infra/deployment-modes.json` records the same two reviewed modes. Standard mode requires reserved concurrency 2 and uses rate 2, burst 2, and quota 300 per month. Reduced-account fallback is valid only when the verified live account concurrency quota equals 10, omits positive reserved concurrency, and uses rate 1, burst 1, and quota 250 per month. SAM deployment is excluded because its normal artifact flow uses S3.
+
+## Concurrency modes
+
+Standard mode is preferred whenever the applied account concurrency quota is at least 12. It requires:
+
+- function reserved concurrency exactly 2;
+- API Gateway rate 2 requests per second;
+- API Gateway burst 2;
+- usage quota 300 requests per month.
+
+Reduced-account fallback is permitted only while the applied account concurrency quota is exactly 10. It requires:
+
+- no positive function-specific reserved concurrency;
+- API Gateway rate 1 request per second;
+- API Gateway burst 1;
+- usage quota 250 requests per month;
+- all fixed-slot, body-size, project-scope, replay, Titan-input, monitoring, and shutdown controls described here.
+
+The fallback leaves the account-wide ceiling at as many as 10 simultaneous Lambda executions. API Gateway usage-plan quotas and throttles are best effort, so this is weaker containment than function reserved concurrency 2. Fixed slots and completed replay checks bound legitimate successful first-run work, but concurrent initial attempts and failed transactions can still add limited Bedrock or database work. Disable the demo immediately after judging.
 
 ## Local artifact
 
@@ -67,15 +86,28 @@ Every numbered phase is a separate approval gate. Replace angle-bracket placehol
 1. Create `wever-relay-lambda-runtime` with `infra/wever-relay-lambda-trust-policy.json`.
 2. Put the reviewed runtime inline policy after rendering only `<ACCOUNT_ID>`.
 3. Create `/aws/lambda/wever-relay-api` and set retention to 30 days.
-4. Create the function by direct ZIP upload:
+4. Create the function by direct ZIP upload. The function is already present at the August 15 checkpoint, so do not recreate or overwrite it during resumption:
 
 ```sh
 aws lambda create-function --region us-west-2 --function-name wever-relay-api --runtime nodejs22.x --architectures arm64 --handler handler.handler --role arn:aws:iam::<ACCOUNT_ID>:role/wever-relay-lambda-runtime --zip-file fileb://.aws-sam/local/relay-lambda.zip --memory-size 512 --timeout 60 --environment 'Variables={DATABASE_URL_PARAMETER_NAME=/wever-relay/database-url,RETRIEVAL_LIMIT=20}'
+```
+
+For standard mode, verify account concurrency is at least 12, then configure and verify exactly 2:
+
+```sh
 aws lambda put-function-concurrency --region us-west-2 --function-name wever-relay-api --reserved-concurrent-executions 2
 aws lambda get-function-concurrency --region us-west-2 --function-name wever-relay-api
 ```
 
-Expected concurrency output is `ReservedConcurrentExecutions: 2`. Stop if the function, role, parameter name, region, runtime, architecture, or concurrency differs.
+For reduced-account fallback, verify account concurrency is exactly 10 and verify that no positive reservation exists. If a reservation is present, remove it and verify again:
+
+```sh
+aws lambda get-account-settings --region us-west-2 --query 'AccountLimit.ConcurrentExecutions' --output text
+aws lambda get-function-concurrency --region us-west-2 --function-name wever-relay-api
+aws lambda delete-function-concurrency --region us-west-2 --function-name wever-relay-api
+```
+
+The expected standard result is `ReservedConcurrentExecutions: 2`. The expected fallback results are account concurrency `10` and an empty function-concurrency response. Stop if the live quota has changed, a positive reservation remains in fallback mode, or the function, role, parameter name, region, runtime, architecture, or code hash differs.
 
 ### Phase 2: API bootstrap and route construction
 
@@ -130,7 +162,7 @@ With temporary bootstrap still attached, create an API key without supplying a v
 
 ```sh
 aws apigateway create-api-key --region us-west-2 --name wever-relay-judge-demo --enabled --query id --output text
-aws apigateway create-usage-plan --region us-west-2 --name wever-relay-judge-demo --description 'Fixed sanitized judge demo only' --api-stages apiId=<API_ID>,stage=demo --throttle burstLimit=2,rateLimit=2 --quota limit=300,period=MONTH --query id --output text
+aws apigateway create-usage-plan --region us-west-2 --name wever-relay-judge-demo --description 'Fixed sanitized judge demo only' --api-stages apiId=<API_ID>,stage=demo --throttle burstLimit=1,rateLimit=1 --quota limit=250,period=MONTH --query id --output text
 ```
 
 Capture only `<API_KEY_ID>` and `<USAGE_PLAN_ID>`. Render those IDs into the steady-state deployer policy, associate the key, and immediately detach the bootstrap policy:
@@ -159,13 +191,13 @@ Every fixed demo input is far below these reviewed limits and Titan G1's documen
 
 ## Cost containment and residual exposure
 
-- Lambda reserved concurrency is 2.
-- The API-key usage plan targets 2 requests per second, burst 2, and 300 requests per month.
+- Standard mode uses Lambda reserved concurrency 2 and targets rate 2, burst 2, and 300 requests per month.
+- Reduced-account fallback uses no positive function reservation while the account quota equals 10 and targets rate 1, burst 1, and 250 requests per month.
 - Only 100 accepted slot values exist. Each successful first run uses seven memory embeddings and one goal embedding, for at most 800 successful first-run model calls across all slots.
 - Completed replays recover the packet before embedding.
 - The scenario has fixed small text, so callers cannot amplify Bedrock tokens.
 
-API Gateway usage-plan throttles and quotas are best effort, not hard cost ceilings. A monthly quota can reset during the judging period. Concurrent first attempts for the same unused slot, transaction failure after embeddings, anonymous `GET /demo` traffic, and retry traffic can add cost. Reserved concurrency bounds simultaneous Lambda work but not total requests over time. The practical exposure therefore has no absolute dollar maximum without a budget or WAF, neither of which is created by this slice. Operators must monitor Bedrock, Lambda, API Gateway, logs, CockroachDB usage, and the 100 slot states.
+API Gateway usage-plan throttles and quotas are best effort, not hard cost ceilings. A monthly quota can reset during the judging period. Concurrent first attempts for the same unused slot, transaction failure after embeddings, anonymous `GET /demo` traffic, and retry traffic can add cost. In fallback mode the account-wide ceiling permits as many as 10 concurrent executions, which is weaker than reserved concurrency 2. Fixed slots and idempotent completed replay bound legitimate first-run work, but they do not eliminate extra work from simultaneous initial attempts or failed transactions. The practical exposure has no absolute dollar maximum without a budget or WAF, neither of which is created by this slice. Operators must monitor Bedrock, Lambda, API Gateway, logs, CockroachDB usage, and the 100 slot states, then disable the demo immediately after judging.
 
 Immediate disable command:
 
@@ -174,6 +206,12 @@ aws lambda put-function-concurrency --region us-west-2 --function-name wever-rel
 ```
 
 Expected effect is rejection of new Lambda invocations. This also pauses production `POST /handoffs` because all routes share the function.
+
+Restore reduced-account fallback only after verifying that the account concurrency quota is still exactly 10:
+
+```sh
+aws lambda delete-function-concurrency --function-name wever-relay-api --region us-west-2
+```
 
 ## CockroachDB runtime boundary
 
@@ -200,7 +238,7 @@ aws apigateway update-api-key --region us-west-2 --api-key <API_KEY_ID> --patch-
 4. Delete the usage-plan key association, API key, and usage plan.
 5. Delete `run`, then `demo`, from the REST API and create a new stage deployment.
 6. Remove Lambda permission statements `relay-demo-page` and `relay-demo-run`.
-7. Restore reserved concurrency to 2 only if the IAM-protected production route is intentionally retained.
+7. If the IAM-protected production route is intentionally retained, restore reserved concurrency 2 in standard mode. In fallback mode, delete the function reservation only after re-verifying that account concurrency remains exactly 10.
 
 ## Full rollback order
 

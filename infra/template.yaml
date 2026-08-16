@@ -2,6 +2,16 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: Local review mirror for the proposed Wever Relay Lambda vertical slice. Not deployed.
 Parameters:
+  DeploymentMode:
+    Type: String
+    Default: standard
+    AllowedValues:
+      - standard
+      - reduced-account-fallback
+  LiveAccountConcurrencyQuota:
+    Type: Number
+    Default: 12
+    MinValue: 10
   DatabaseUrlParameterName:
     Type: String
     Default: /wever-relay/database-url
@@ -10,6 +20,15 @@ Parameters:
     Default: 20
     MinValue: 1
     MaxValue: 100
+Rules:
+  ReducedAccountFallbackRequiresExactQuotaTen:
+    RuleCondition: !Equals [!Ref DeploymentMode, reduced-account-fallback]
+    Assertions:
+      - Assert: !Equals [!Ref LiveAccountConcurrencyQuota, 10]
+        AssertDescription: Reduced-account fallback is permitted only while the live Lambda account concurrency quota is exactly 10.
+Conditions:
+  IsStandardMode: !Equals [!Ref DeploymentMode, standard]
+  IsReducedAccountFallback: !Equals [!Ref DeploymentMode, reduced-account-fallback]
 Globals:
   Function:
     Runtime: nodejs22.x
@@ -64,17 +83,17 @@ Resources:
           Description: Metered access for the fixed sanitized judge demo
           UsagePlanName: wever-relay-judge-demo
           Quota:
-            Limit: 300
+            Limit: !If [IsReducedAccountFallback, 250, 300]
             Period: MONTH
           Throttle:
-            RateLimit: 2
-            BurstLimit: 2
+            RateLimit: !If [IsReducedAccountFallback, 1, 2]
+            BurstLimit: !If [IsReducedAccountFallback, 1, 2]
   RelayFunction:
     Type: AWS::Serverless::Function
     DependsOn: RelayLogGroup
     Properties:
       FunctionName: wever-relay-api
-      ReservedConcurrentExecutions: 2
+      ReservedConcurrentExecutions: !If [IsStandardMode, 2, !Ref "AWS::NoValue"]
       CodeUri: ..
       Handler: apps/api/src/handler.handler
       Role: !GetAtt RelayExecutionRole.Arn

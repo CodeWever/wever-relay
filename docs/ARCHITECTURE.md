@@ -44,6 +44,8 @@ Managed MCP complements the application path. It gives an agent a visible, audit
 
 The server maps every slot to the same fixed sanitized project and seven-memory scenario. It derives one idempotency key per slot and checks for a completed packet before embeddings. Project scope is supplied by server code, not by the browser. The page holds the demo key only in memory and sends it in `x-api-key`; it has no cookie, storage, query-string, logging, or analytics path.
 
+The deployment has two explicit containment modes. Standard mode requires Lambda reserved concurrency 2 and API Gateway rate 2, burst 2, and quota 300 per month. Reduced-account fallback is valid only while the applied account concurrency quota equals 10. It omits positive function reserved concurrency and tightens API Gateway to rate 1, burst 1, and quota 250 per month. The SAM review mirror enforces the fallback quota precondition, and `infra/deployment-modes.json` records both mode contracts. Because fallback can permit as many as 10 simultaneous executions and API Gateway enforcement is best effort, it is weaker than standard mode. Fixed inputs, fixed project scope, 100 deterministic slots, replay-before-embedding, and immediate concurrency-zero shutdown are compensating controls. The demo must be disabled immediately after judging.
+
 ## Request path
 
 1. Authenticate the actor and bind a project at the edge.
@@ -58,4 +60,4 @@ The server maps every slot to the same fixed sanitized project and seven-memory 
 
 The local scenario exercises steps 2 through 7 in memory. UUIDs and timestamps vary per run. It proves domain behavior, not cloud behavior.
 
-The judge demo route has local dependency-injected coverage through the production service and CockroachDB adapter boundary. It is still not a claim that Lambda, Bedrock, API Gateway, CockroachDB, or a public URL has run.
+The judge demo route has local dependency-injected coverage through the production service and CockroachDB adapter boundary. The reviewed IAM role, log group, and inactive Lambda exist, but no Lambda, Bedrock, CockroachDB, API Gateway, or public URL golden path has run at this checkpoint.

@@ -1,0 +1,22 @@
+{
+  "standard": {
+    "accountConcurrency": {
+      "operator": "at-least",
+      "value": 12
+    },
+    "reservedConcurrency": 2,
+    "rateLimit": 2,
+    "burstLimit": 2,
+    "monthlyQuota": 300
+  },
+  "reduced-account-fallback": {
+    "accountConcurrency": {
+      "operator": "equals",
+      "value": 10
+    },
+    "reservedConcurrency": null,
+    "rateLimit": 1,
+    "burstLimit": 1,
+    "monthlyQuota": 250
+  }
+}

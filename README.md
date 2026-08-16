@@ -2,7 +2,7 @@
 
 Wever Relay is durable project memory for AI work across sessions and agent handoffs. It records attributable, append-only memories and produces a narrowly relevant continuation packet whose claims cite source memory IDs.
 
-> Status: production vertical slice and fixed judge-demo hardening implemented locally on August 14, 2026, but not deployed or published. The reviewed CockroachDB schema and Distributed Vector Index are live and catalog-verified. Lambda, Amazon Bedrock, the application database driver, public demo URL, and Managed MCP have not yet completed a real end-to-end run.
+> Status: production vertical slice and fixed judge-demo hardening implemented locally. The reviewed CockroachDB schema and Distributed Vector Index are live and catalog-verified. The reviewed IAM role, log group, and inactive Lambda exist in `us-west-2`, but API Gateway and the public demo URL do not. Lambda, Amazon Bedrock, CockroachDB persistence, and Managed MCP have not yet completed a real end-to-end run.
 
 No pre-existing application code was incorporated. The repository has no Git remote.
 
@@ -19,7 +19,7 @@ The demo creates an unrelated sample project, records Agent A's work, supersedes
 
 The controlled production boundary is one IAM-authenticated `POST /handoffs` Lambda operation. It uses `amazon.titan-embed-text-v1`, requires exactly 1,536 embedding values, persists the complete handoff in one retryable CockroachDB transaction, and performs mandatory project-scoped cosine retrieval. External evidence is stored as reference metadata only. S3 is intentionally excluded from this slice.
 
-The separate judge route serves `GET /demo` from the same Lambda and accepts only `{"slot": <integer 1..100>}` at `POST /demo/run`. The server supplies the fixed sanitized project and seven-memory workflow. The proposed API key meters the run route but is not strong authorization. No demo URL or key exists until separately approved deployment.
+The separate judge route serves `GET /demo` from the same Lambda and accepts only `{"slot": <integer 1..100>}` at `POST /demo/run`. The server supplies the fixed sanitized project and seven-memory workflow. The proposed API key meters the run route but is not strong authorization. Standard deployment uses reserved concurrency 2. A reduced-account fallback is allowed only at an exact account quota of 10, omits positive reserved concurrency, and tightens metering to rate 1, burst 1, and quota 250 per month. No demo URL or key exists yet.
 
 Run every local check:
 

@@ -35,13 +35,14 @@ Locally complete:
 - Separate fixed judge-demo handler and same-origin browser page with no AWS credential requirement.
 - One hundred deterministic sanitized slots, strict body shape, pre-Bedrock limits, replay short circuit, and local tests.
 - Local SAM mirror, direct-ZIP plan, API usage controls, concurrency control, bootstrap and steady-state IAM proposals, rollback, and disable procedure.
+- Explicit standard and exact-quota-10 reduced-account deployment modes with tested rate, burst, monthly quota, route authorization, and emergency shutdown invariants.
 
 Still required before submission:
 
 - Approved CockroachDB runtime identity, applied and catalog-verified runtime grants, with no inherited schema `CREATE`.
 - SSM SecureString created through the approved secret boundary.
 - Target-account Titan G1 availability and permission verification in `us-west-2`.
-- Approved direct-ZIP AWS deployment and a real Lambda-to-Bedrock-to-CockroachDB golden path.
+- Completion of the paused direct-ZIP AWS deployment. The reviewed IAM role, policy, log group, and inactive Lambda exist; API Gateway, the public URL, and a real Lambda-to-Bedrock-to-CockroachDB golden path remain pending.
 - Public demo URL tested from a clean browser, including missing-key failure, first run, and replay.
 - Live project-scoped Distributed Vector Index plan evidence for the exact query.
 - Separate live read-only Managed MCP verification and video evidence.

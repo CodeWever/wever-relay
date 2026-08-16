@@ -1,6 +1,6 @@
 # AWS deployment and permissions plan
 
-Status: proposed only. No AWS resource, credential, key, user, role, policy attachment, change set, or deployment was created or changed.
+Status: controlled deployment paused at the reduced-account fallback checkpoint on August 15, 2026. The reviewed runtime IAM role and inline policy, 30-day log group, and inactive Lambda exist in account `470115905154` in `us-west-2`. No API Gateway resource, API key, usage plan, public URL, Lambda invocation, Bedrock invocation, or CockroachDB invocation has been created or performed by this deployment.
 
 The production vertical slice uses `us-west-2`, AWS Lambda, REST API Gateway, Amazon Bedrock Titan Embeddings G1, SSM Parameter Store for one encrypted CockroachDB connection URL, and CloudWatch Logs. S3 is explicitly excluded. Deployment uses Lambda's direct ZIP upload API rather than SAM deployment artifact storage.
 
@@ -30,4 +30,4 @@ The deployer proposal includes no S3, CloudFormation, database, CockroachDB, sec
 
 The Lambda execution role is created directly from the reviewed trust and runtime policy files. It receives only log-stream writes, one SSM parameter read, and one Bedrock model invocation permission. An IAM Access Analyzer review remains mandatory before attachment.
 
-The local review mirror sets reserved concurrency 2 and a per-API usage plan with target rate 2 requests per second, burst 2, and quota 300 per month. API Gateway documents these controls as best effort. The fixed 100 slots and replay-before-embedding path bound successful first-time demo work at the application layer. Immediate disable sets function reserved concurrency to 0, which pauses all three routes.
+The local review mirror and `infra/deployment-modes.json` define two modes. Standard mode requires reserved concurrency 2 and a per-API usage plan with rate 2 requests per second, burst 2, and quota 300 per month. Reduced-account fallback is permitted only when the live account concurrency quota equals 10; it omits positive function reserved concurrency and requires rate 1, burst 1, and quota 250 per month. The account-wide fallback ceiling permits as many as 10 concurrent executions. API Gateway documents usage throttles and quotas as best effort, so fallback is weaker than reserved concurrency 2. Fixed slots and completed replay bound legitimate successful first-run work, while concurrent initial attempts and failed transactions can still add limited work. Immediate disable sets function reserved concurrency to 0, which pauses all three routes. Restore fallback with `delete-function-concurrency` only after re-verifying the exact account quota of 10, and disable the demo immediately after judging.
