@@ -15,8 +15,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "build": "tsc -p tsconfig.build.json",
-    "build:lambda": "esbuild apps/api/src/handler.ts --bundle --platform=node --target=node22 --format=esm --outfile=.aws-sam/local/handler.mjs",
-    "package:lambda": "npm run build:lambda && cd .aws-sam/local && zip -q -X relay-lambda.zip handler.mjs",
+    "build:lambda": "node scripts/build-lambda.mjs",
+    "validate:lambda": "node scripts/validate-lambda-package.mjs",
+    "package:lambda": "npm run build:lambda && cd .aws-sam/local && zip -q -X relay-lambda.zip handler.mjs && cd ../.. && npm run validate:lambda",
     "validate:sql": "node scripts/validate-migrations.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "verify": "npm run test && npm run typecheck && npm run lint && npm run build && npm run package:lambda && npm run validate:sql && npm run scan:secrets"
