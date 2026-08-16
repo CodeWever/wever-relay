@@ -1,6 +1,6 @@
 # AWS deployment and permissions plan
 
-Status: controlled deployment paused at the reduced-account fallback checkpoint on August 15, 2026. The reviewed runtime IAM role and inline policy, 30-day log group, and inactive Lambda exist in account `470115905154` in `us-west-2`. No API Gateway resource, API key, usage plan, public URL, Lambda invocation, Bedrock invocation, or CockroachDB invocation has been created or performed by this deployment.
+Status: historical predeployment plan, updated with the August 16, 2026 checkpoint. The reviewed Lambda, API Gateway routes, judge API key and usage plan, SSM reference, Bedrock integration, and CockroachDB runtime path exist in `us-west-2`. One controlled first-use request and one exact replay passed. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. The sequence below is retained for audit and must not be rerun against the existing deployment. See `SUBMISSION_PROOF.md` for current sanitized evidence.
 
 The production vertical slice uses `us-west-2`, AWS Lambda, REST API Gateway, Amazon Bedrock Titan Embeddings G1, SSM Parameter Store for one encrypted CockroachDB connection URL, and CloudWatch Logs. S3 is explicitly excluded. Deployment uses Lambda's direct ZIP upload API rather than SAM deployment artifact storage.
 

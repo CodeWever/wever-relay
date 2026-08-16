@@ -1,52 +1,124 @@
 # Wever Relay
 
-Wever Relay is durable project memory for AI work across sessions and agent handoffs. It records attributable, append-only memories and produces a narrowly relevant continuation packet whose claims cite source memory IDs.
+Wever Relay gives AI agents durable, attributable project memory across sessions and handoffs. Instead of passing an unstructured transcript, Relay stores project-scoped facts, decisions, evidence, failed approaches, and authorized next actions, then builds a compact continuation packet whose claims cite the exact source memories.
 
-> Status: the CockroachDB schema and Distributed Vector Index are live and catalog-verified. The reviewed Lambda, API Gateway, fixed demo routes, API key metering, and usage plan exist in `us-west-2`. Public `GET /demo` and authorization boundaries passed. The first authorized slot failed, and Lambda is disabled with reserved concurrency 0. The confirmed runtime-grant defect and a sanitized diagnostic replacement are repaired locally but unapplied. No real golden path or Managed MCP proof has passed.
+> Current deployment status, August 16, 2026: the CockroachDB schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow have completed one controlled production golden path. First use returned HTTP `201` with `replayed:false`; the exact replay returned HTTP `200` with `replayed:true`; all 13 deterministic database counts matched. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. CockroachDB Managed MCP verification, repository publication, the final video, and Devpost submission remain incomplete.
 
-No pre-existing application code was incorporated. The repository has no Git remote.
+The repository contains no pre-existing application code and currently has no Git remote.
 
-## Working local loop
+## The problem
+
+Agent work often loses its decision history between sessions. A new agent may receive a large transcript, miss an important constraint, revive a superseded decision, or mistake a plausible suggestion for an approved action. Relay turns that fragile handoff into a durable protocol:
+
+1. Record each memory with project, type, authority, provenance, timestamp, and content hash.
+2. Preserve superseded records for audit while excluding them from active guidance.
+3. Retrieve semantically relevant active memories inside one mandatory project boundary.
+4. Build a typed continuation packet with a citation for every included memory.
+5. Persist the request, packet, acknowledgment, and audit events transactionally.
+6. Return the same completed workflow on an identical idempotent replay.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A["Agent A records work"] --> APIGW["Amazon API Gateway"]
+  J["Judge browser, fixed sanitized slot"] --> APIGW
+  APIGW --> L["AWS Lambda"]
+  L --> B["Amazon Bedrock Titan Embeddings G1"]
+  L --> C["CockroachDB Cloud"]
+  C --> V["Project-prefixed Distributed Vector Index"]
+  C --> P["Cited continuation packet"]
+  P --> ACK["Agent B acknowledgment"]
+  M["Managed MCP, read-only proof pending"] -.-> C
+```
+
+### CockroachDB
+
+CockroachDB is the authoritative memory and workflow store. The schema contains projects, actors, sessions, evidence references, memory and supersession state, 1,536-dimension embeddings, continuation requests, packets, citations, acknowledgments, and audit events. A serializable transaction with bounded SQLSTATE `40001` retries persists the complete handoff. Retrieval uses the verified `memory_embeddings_project_cosine_idx` Distributed Vector Index with `project_id` as a mandatory prefix and excludes superseded memory before packet construction.
+
+The production proof created one deterministic workflow, then replayed it without creating duplicate workflow, packet, acknowledgment, memory, citation, embedding, or audit records. See [sanitized production proof](docs/SUBMISSION_PROOF.md).
+
+### Amazon Bedrock
+
+The Lambda uses Amazon Titan Embeddings G1 with model ID `amazon.titan-embed-text-v1`. The provider requires exactly 1,536 finite output values and rejects oversized inputs before invocation. The local test adapter is explicitly test-only and does not support production claims.
+
+### AWS Lambda and API Gateway
+
+`POST /handoffs` is the production operation and retains `AWS_IAM` authorization. The separate judge surface uses `GET /demo` for a browser page and API-key-metered `POST /demo/run` for a fixed sanitized workflow. The run endpoint accepts only an integer slot from 1 through 100 in a body no larger than 256 bytes. The server, not the browser, supplies the fixed project and workflow content.
+
+The API key is a metering control, not a general authorization credential. It is never stored by the page in cookies, local storage, URLs, analytics, or logs. The successful controlled requests loaded it only into process memory and cleared it immediately afterward.
+
+### Managed MCP
+
+The intended second CockroachDB tool is CockroachDB Cloud Managed MCP. A receiving agent will use a single-cluster, read-only connection to compare the stored packet, citations, active memory, supersession state, and audit evidence with the application response. This proof has not yet been completed. No Managed MCP connection was available during the submission checkpoint, and no new authentication flow was started. See [Managed MCP integration plan](docs/MANAGED_MCP_INTEGRATION_PLAN.md).
+
+## Fixed sanitized judge workflow
+
+The judge workflow demonstrates a community-garden planning handoff using a server-selected project. It records an objective, a constraint, evidence, a failed approach, a superseded decision, an approved replacement decision, and an authorized next step. The packet cites six active memories and visibly excludes the obsolete decision.
+
+Each slot has a deterministic idempotency key. The first completed request persists the full workflow. A later identical request checks for the completed packet before embedding or transaction work and returns it with `replayed:true`. Judges cannot submit an arbitrary `project_id` or arbitrary memory content.
+
+## Security and cost containment
+
+- Every persistence and retrieval path is project-scoped.
+- Superseded memories remain auditable but cannot be active guidance.
+- Semantic similarity affects relevance, never authority.
+- Only `approved` or `mandated` memory may authorize the next action.
+- The runtime SQL identity has no DDL, role-management, cluster-setting, or administrative authority.
+- Secrets are loaded from an encrypted SSM parameter and are never committed or returned.
+- S3 is intentionally excluded; Relay stores external evidence metadata rather than evidence bytes.
+- API Gateway rate, burst, and monthly quota controls bound the judge surface.
+- The fixed 100-slot input space and replay-before-embedding behavior limit model cost.
+- Reserved concurrency `0` is the final shutdown state. It currently disables all Lambda-backed routes.
+
+## Local development
 
 Requirements: Node.js 22 or newer and npm.
 
 ```sh
-npm install
+npm ci
 npm run demo
 ```
 
-The demo creates an unrelated sample project, records Agent A's work, supersedes an obsolete decision, retrieves active project-scoped memory for Agent B, builds a cited packet, records acknowledgment, and prints the audit trail. It uses adapters explicitly labeled `LOCAL_TEST_ONLY`: a deterministic 32-dimension embedding and in-memory evidence storage. These do not simulate or verify CockroachDB vector indexing, Bedrock, or externally managed evidence.
+The local demo uses adapters explicitly labeled `LOCAL_TEST_ONLY`: deterministic 32-dimension embeddings and in-memory evidence storage. It exercises domain behavior without contacting CockroachDB, Bedrock, Lambda, or API Gateway.
 
-The controlled production boundary is one IAM-authenticated `POST /handoffs` Lambda operation. It uses `amazon.titan-embed-text-v1`, requires exactly 1,536 embedding values, persists the complete handoff in one retryable CockroachDB transaction, and performs mandatory project-scoped cosine retrieval. External evidence is stored as reference metadata only. S3 is intentionally excluded from this slice.
-
-The separate judge route serves `GET /demo` from the same Lambda and accepts only `{"slot": <integer 1..100>}` at `POST /demo/run`. The server supplies the fixed sanitized project and seven-memory workflow. The deployed API key meters the run route but is not strong authorization. Reduced-account fallback uses rate 1, burst 1, and quota 250 per month. Lambda remains disabled until the separately controlled grant and diagnostic-artifact procedure passes.
-
-Run every local check:
+Run the complete local verification:
 
 ```sh
 npm run verify
+npm audit --audit-level=high
 ```
 
-## Foundation components
+## Repository map
 
-- `packages/core`: domain rules, project isolation, append-only supersession, deterministic authorization, retrieval, packet citations, and audit events
-- `packages/persistence-cockroach`: PostgreSQL-wire driver boundary, serializable transaction retries, complete persistence, and project-scoped vector retrieval
-- `packages/embedding-bedrock`: strict Amazon Titan Embeddings G1 provider
-- `packages/production`: validated production handoff contract and orchestration
-- `apps/demo`: executable local handoff scenario
-- `apps/api`: dependency-injected Lambda production API, fixed judge-demo page and mapper, SSM, Bedrock, and CockroachDB runtime wiring
-- `apps/web`: restrained static flow scaffold with no fake controls
-- `migrations`: separately reviewed ordinary schema, vector-index, runtime-grant, and operator-contingency steps
-- `infra`: local AWS SAM review mirror and least-privilege IAM templates for the direct deployment
-- `docs`: architecture, data, security, contest, MCP, AWS, and build records
+- `packages/core`: domain rules, project isolation, supersession, retrieval, packet citations, and audit events
+- `packages/persistence-cockroach`: PostgreSQL-wire persistence, transaction retries, and project-scoped vector retrieval
+- `packages/embedding-bedrock`: strict Titan Embeddings G1 provider
+- `packages/production`: production contract, orchestration, and sanitized diagnostics
+- `apps/api`: Lambda handler, runtime wiring, and fixed judge workflow
+- `apps/demo`: local in-memory handoff scenario
+- `migrations`: domain schema, Distributed Vector Index, runtime grants, and operator feature-setting step
+- `infra`: reviewed AWS SAM mirror, deployment modes, and least-privilege IAM templates
+- `docs`: architecture, security, operator plans, sanitized proof, and submission drafts
 
-## Non-negotiable invariants
+## Submission status
 
-Every retrieval is scoped to exactly one project. Superseded records remain auditable but cannot appear as active guidance. Semantic similarity affects relevance only, never authority. A next action appears as authorized only when an attributable record has `approved` or `mandated` authority. Evidence references remain distinct from interpretations.
+Completed:
 
-## Pending controlled repair and proof
+- Live Lambda-to-Bedrock-to-CockroachDB first-use workflow
+- Exact idempotent replay
+- Project-scoped vector retrieval and supersession exclusion
+- Deterministic database count verification
+- Sanitized evidence capture
 
-The five-table additive `SELECT` repair, sanitized diagnostic artifact, slot 1 state inspection, controlled retry, Managed MCP proof, repository publication, and demonstration video remain pending. No change may be applied while Lambda is disabled without separate approval. See the [diagnostic and grant repair](docs/RUNTIME_DIAGNOSTICS_AND_GRANT_REPAIR.md), [deployment proposal](docs/PRODUCTION_VERTICAL_SLICE_DEPLOYMENT.md), [live migration runbook](docs/LIVE_MIGRATION_RUNBOOK.md), and [architecture](docs/ARCHITECTURE.md).
+Still required:
+
+- Configure and record the live read-only Managed MCP verification
+- Temporarily enable the demo under a separately approved judging or recording window
+- Verify the public demo from a clean browser during that window
+- Record and publish the final sub-three-minute video
+- Publish the open-source repository
+- Complete and submit the Devpost entry
 
 ## License
 

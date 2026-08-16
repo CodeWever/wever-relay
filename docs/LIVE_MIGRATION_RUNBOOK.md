@@ -1,6 +1,6 @@
 # Live migration runbook
 
-Status: updated August 15, 2026. CockroachDB v26.2.5 contains the verified schema and Distributed Vector Index. The runtime identity has the earlier reviewed data grants, but the first live slot confirmed that five `ON CONFLICT` targets lack required `SELECT`. The repaired `0003_runtime_grants.sql` and the additive live repair in `RUNTIME_DIAGNOSTICS_AND_GRANT_REPAIR.md` remain unapplied and require separate authorization.
+Status: historical operator runbook, updated with the August 16, 2026 checkpoint. CockroachDB v26.2.5 contains the verified schema, Distributed Vector Index, runtime grants, and five-table additive `SELECT` repair. The controlled first-use workflow and exact replay passed. Do not reapply any migration or grant from this runbook to the verified live database. Current evidence is recorded in `SUBMISSION_PROOF.md`.
 
 Never paste a password, token, or connection string into this document, a terminal command, shell history, evidence capture, or Git. Use an approved authenticated CockroachDB Cloud session. Stop on any unexpected result.
 

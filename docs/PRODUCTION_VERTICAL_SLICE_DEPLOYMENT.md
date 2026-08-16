@@ -215,7 +215,7 @@ aws lambda delete-function-concurrency --function-name wever-relay-api --region 
 
 ## CockroachDB runtime boundary
 
-The runtime identity and the earlier reviewed grant set are live. The first authorized slot exposed a contract defect: CockroachDB requires `SELECT` on every `INSERT ... ON CONFLICT` target. The five-table additive repair and its rollback remain unapplied and are recorded in `RUNTIME_DIAGNOSTICS_AND_GRANT_REPAIR.md`. The repaired migration grants table-wide `SELECT` on all thirteen upsert targets and table-wide `UPDATE` on only `work_sessions` and `continuation_requests`. Application code continues to scope reads by project and changes only `ended_at`, `status`, and `completed_at`.
+The runtime identity and repaired grant set are live. The first authorized slot exposed a contract defect: CockroachDB requires `SELECT` on every `INSERT ... ON CONFLICT` target. The five-table additive repair was applied and verified under a separate approval; its reviewed rollback remains recorded in `RUNTIME_DIAGNOSTICS_AND_GRANT_REPAIR.md`. The repaired migration grants table-wide `SELECT` on all thirteen upsert targets and table-wide `UPDATE` on only `work_sessions` and `continuation_requests`. Application code continues to scope reads by project and changes only `ended_at`, `status`, and `completed_at`.
 
 The file revokes direct `CREATE` from `wever_relay_app`; it does not revoke anything from the built-in `public` role. After grants are applied, inspect effective privileges. Inherited `CREATE` from `public` is a mandatory cutover stop condition. Any change to the built-in role requires separate impact review and approval.
 

@@ -1,6 +1,6 @@
 # Sanitized diagnostics and runtime grant repair
 
-Status: local review checkpoint only. Lambda remains disabled with reserved concurrency 0. None of the SQL or AWS procedures in this document have been executed by this checkpoint.
+Status: historical repair checkpoint. The grant repair and diagnostic Lambda artifact were applied under later separate approvals. The controlled first-use workflow and exact replay passed, and Lambda was returned to reserved concurrency `0`. Do not rerun these repair procedures against the verified live deployment. Current sanitized evidence is recorded in `SUBMISSION_PROOF.md`.
 
 ## Diagnostic contract
 
@@ -14,7 +14,7 @@ Raw messages, stack traces, SQL, parameters, bodies, headers, API keys, SSM valu
 
 CockroachDB requires `SELECT` in addition to `INSERT` for `INSERT ... ON CONFLICT`. All thirteen runtime insert targets use conflict handling. The earlier contract omitted `SELECT` on five targets. The first guaranteed failure for an unused slot was the project insert.
 
-Exact additive live repair, not executed:
+Exact additive live repair, executed under a later separate approval:
 
 ```sql
 GRANT SELECT ON TABLE

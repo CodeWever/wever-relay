@@ -25,7 +25,7 @@ Testing access must be available free of charge through a website, functioning d
 - AWS Lambda: the API will capture memory, retrieve context, build packets, acknowledge handoffs, and record audit events.
 - Amazon Bedrock Titan Embeddings G1: the Lambda workflow will create exactly 1,536-dimension vectors using `amazon.titan-embed-text-v1`.
 
-The schema, Distributed Vector Index, Lambda, API Gateway, public demo page, and route authorization boundaries are live. The first authorized slot failed on the production workflow. The grant repair and diagnostic artifact are local only, and the complete real workflow and Managed MCP proof must still pass before submission. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
+The schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow completed one controlled production golden path and exact idempotent replay. All 13 deterministic CockroachDB counts matched. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. The Managed MCP proof must still pass before submission. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
 
 ## Submission readiness checklist
 
@@ -39,13 +39,10 @@ Locally complete:
 
 Still required before submission:
 
-- Apply and catalog-verify the five-table runtime grant repair, with no inherited schema `CREATE` or unexpected authority.
-- Inspect slot 1 state and deploy the separately reviewed sanitized diagnostic artifact while Lambda stays disabled.
-- Complete the real Lambda-to-Bedrock-to-CockroachDB golden path and exact replay.
-- Re-verify the public demo from a clean browser after the repair.
-- Live project-scoped Distributed Vector Index plan evidence for the exact query.
-- Separate live read-only Managed MCP verification and video evidence.
-- Public repository, final setup documentation, sub-three-minute video, and Devpost submission.
+- Temporarily enable and re-verify the public demo from a clean browser under a separately approved recording or judging window.
+- Capture live project-scoped Distributed Vector Index plan evidence for the exact query if it is not already included in the final evidence package.
+- Complete the separate live read-only Managed MCP verification and video evidence.
+- Publish the repository, record the sub-three-minute video, and complete the Devpost submission.
 
 The local demo implementation does not make the contest milestone complete. All required integrations and the public URL must pass live.
 

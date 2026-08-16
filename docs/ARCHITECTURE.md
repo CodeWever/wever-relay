@@ -18,7 +18,7 @@ flowchart LR
   ACK --> API
 ```
 
-The production code and bounded AWS surface implement these boundaries. The first live slot did not complete, so the diagram is not a claim of a verified end-to-end workflow.
+The production code and bounded AWS surface implement these boundaries. The controlled first-use request and exact idempotent replay completed the Lambda-to-Bedrock-to-CockroachDB path. The Managed MCP connection shown with a dashed line remains a planned verification boundary, not a completed integration claim.
 
 ## Boundaries
 
@@ -62,4 +62,4 @@ The deployment has two explicit containment modes. Standard mode requires Lambda
 
 The local scenario exercises steps 2 through 7 in memory. UUIDs and timestamps vary per run. It proves domain behavior, not cloud behavior.
 
-The judge demo route has local dependency-injected coverage through the production service and CockroachDB adapter boundary. The deployed public page and authorization boundaries passed, but the first authorized slot failed. Lambda remains disabled pending the separately approved grant repair and diagnostic artifact.
+The judge demo route has local dependency-injected coverage through the production service and CockroachDB adapter boundary. The deployed first-use workflow returned HTTP `201`, and its exact replay returned HTTP `200` with `replayed:true`; the reviewed database query matched all 13 deterministic counts. Lambda is now deliberately disabled with reserved concurrency `0`, so the public page is not currently available. See [sanitized production proof](SUBMISSION_PROOF.md).
