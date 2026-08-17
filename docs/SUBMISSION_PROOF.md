@@ -108,3 +108,11 @@ The August 16 local documentation checkpoint ran the repository's complete exist
 - Dependency audit: the live npm advisory service reported zero vulnerabilities.
 
 No cloud resource, credential, database object, application row, Lambda setting, API route, repository remote, or publication target was changed during this documentation checkpoint.
+
+## Public demonstration video
+
+- URL: [https://youtu.be/Q8uF24Ft6uk](https://youtu.be/Q8uF24Ft6uk)
+- Public duration: 2 minutes 38 seconds
+- Public metadata title: `Wever Relay | Agentic Memory on CockroachDB and AWS`
+
+The recording uses the local static interface and this sanitized evidence. It does not claim that the seven-row optimizer selected the Distributed Vector Index, and it does not describe the Lambda-backed public demo as currently available.

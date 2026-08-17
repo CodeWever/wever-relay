@@ -20,12 +20,12 @@ Testing access must be available free of charge through a website, functioning d
 
 ## Selected meaningful integrations
 
-- CockroachDB Cloud Managed MCP Server: the receiving agent will use a single-cluster, narrowly permissioned MCP connection to inspect grounded Relay memory and provenance during the visible handoff workflow.
-- CockroachDB Distributed Vector Indexing: project-prefixed cosine retrieval will select semantically relevant active memories without a separate vector database.
+- CockroachDB Cloud Managed MCP Server: the receiving agent used a single-cluster connection with `mcp:read` access only to inspect grounded Relay memory and provenance.
+- CockroachDB Distributed Vector Indexing: the live schema contains a project-prefixed cosine index for semantic retrieval without a separate vector database. The seven-row `EXPLAIN` selected ordinary indexes, so optimizer use is not claimed.
 - AWS Lambda: the API will capture memory, retrieve context, build packets, acknowledge handoffs, and record audit events.
 - Amazon Bedrock Titan Embeddings G1: the Lambda workflow will create exactly 1,536-dimension vectors using `amazon.titan-embed-text-v1`.
 
-The schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow completed one controlled production golden path and exact idempotent replay. All 13 deterministic CockroachDB counts matched. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. The Managed MCP proof must still pass before submission. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
+The schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow completed one controlled production golden path and exact idempotent replay. All 13 deterministic CockroachDB counts matched. Read-only Managed MCP verification also passed. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. Evidence remains external reference metadata, and S3 is outside the frozen minimum architecture.
 
 ## Submission readiness checklist
 
@@ -40,9 +40,7 @@ Locally complete:
 Still required before submission:
 
 - Temporarily enable and re-verify the public demo from a clean browser under a separately approved recording or judging window.
-- Capture live project-scoped Distributed Vector Index plan evidence for the exact query if it is not already included in the final evidence package.
-- Complete the separate live read-only Managed MCP verification and video evidence.
-- Publish the repository, record the sub-three-minute video, and complete the Devpost submission.
+- Complete and submit the Devpost entry.
 
 The local demo implementation does not make the contest milestone complete. All required integrations and the public URL must pass live.
 

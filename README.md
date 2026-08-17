@@ -2,9 +2,9 @@
 
 Wever Relay gives AI agents durable, attributable project memory across sessions and handoffs. Instead of passing an unstructured transcript, Relay stores project-scoped facts, decisions, evidence, failed approaches, and authorized next actions, then builds a compact continuation packet whose claims cite the exact source memories.
 
-> Current deployment status, August 16, 2026: the CockroachDB schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow have completed one controlled production golden path. First use returned HTTP `201` with `replayed:false`; the exact replay returned HTTP `200` with `replayed:true`; all 13 deterministic database counts matched. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. CockroachDB Managed MCP verification, repository publication, the final video, and Devpost submission remain incomplete.
+> Current deployment status, August 17, 2026: the CockroachDB schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow have completed one controlled production golden path. First use returned HTTP `201` with `replayed:false`; the exact replay returned HTTP `200` with `replayed:true`; all 13 deterministic database counts matched. CockroachDB Managed MCP independently reverified the fixed project through `mcp:read` access. The [public demonstration video](https://youtu.be/Q8uF24Ft6uk) is 2 minutes 38 seconds. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. Devpost submission remains incomplete.
 
-The repository contains no pre-existing application code and currently has no Git remote.
+The repository contains no pre-existing application code.
 
 ## The problem
 
@@ -29,12 +29,12 @@ flowchart LR
   C --> V["Project-prefixed Distributed Vector Index"]
   C --> P["Cited continuation packet"]
   P --> ACK["Agent B acknowledgment"]
-  M["Managed MCP, read-only proof pending"] -.-> C
+  M["Managed MCP, read-only proof complete"] -.-> C
 ```
 
 ### CockroachDB
 
-CockroachDB is the authoritative memory and workflow store. The schema contains projects, actors, sessions, evidence references, memory and supersession state, 1,536-dimension embeddings, continuation requests, packets, citations, acknowledgments, and audit events. A serializable transaction with bounded SQLSTATE `40001` retries persists the complete handoff. Retrieval uses the verified `memory_embeddings_project_cosine_idx` Distributed Vector Index with `project_id` as a mandatory prefix and excludes superseded memory before packet construction.
+CockroachDB is the authoritative memory and workflow store. The schema contains projects, actors, sessions, evidence references, memory and supersession state, 1,536-dimension embeddings, continuation requests, packets, citations, acknowledgments, and audit events. A serializable transaction with bounded SQLSTATE `40001` retries persists the complete handoff. Retrieval applies a mandatory `project_id` scope, cosine ordering, and supersession exclusion. The verified schema includes `memory_embeddings_project_cosine_idx`; the sanitized seven-row `EXPLAIN` selected ordinary indexes, so Distributed Vector Index planner use is not claimed.
 
 The production proof created one deterministic workflow, then replayed it without creating duplicate workflow, packet, acknowledgment, memory, citation, embedding, or audit records. See [sanitized production proof](docs/SUBMISSION_PROOF.md).
 
@@ -50,7 +50,7 @@ The API key is a metering control, not a general authorization credential. It is
 
 ### Managed MCP
 
-The intended second CockroachDB tool is CockroachDB Cloud Managed MCP. A receiving agent will use a single-cluster, read-only connection to compare the stored packet, citations, active memory, supersession state, and audit evidence with the application response. This proof has not yet been completed. No Managed MCP connection was available during the submission checkpoint, and no new authentication flow was started. See [Managed MCP integration plan](docs/MANAGED_MCP_INTEGRATION_PLAN.md).
+The second CockroachDB tool is CockroachDB Cloud Managed MCP. A receiving agent used a single-cluster connection authorized with `mcp:read` only to compare the stored packet, citations, active memory, supersession state, audit evidence, and all 13 deterministic counts with the application proof. See [Managed MCP and vector-index proof](docs/MANAGED_MCP_AND_VECTOR_INDEX_PROOF.md).
 
 ## Fixed sanitized judge workflow
 
@@ -109,15 +109,14 @@ Completed:
 - Exact idempotent replay
 - Project-scoped vector retrieval and supersession exclusion
 - Deterministic database count verification
+- Read-only CockroachDB Managed MCP verification
 - Sanitized evidence capture
+- Public 2-minute-38-second demonstration video
 
 Still required:
 
-- Configure and record the live read-only Managed MCP verification
-- Temporarily enable the demo under a separately approved judging or recording window
+- Establish a separately approved judge-runtime availability window
 - Verify the public demo from a clean browser during that window
-- Record and publish the final sub-three-minute video
-- Publish the open-source repository
 - Complete and submit the Devpost entry
 
 ## License

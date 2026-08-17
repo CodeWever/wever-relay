@@ -18,13 +18,13 @@ flowchart LR
   ACK --> API
 ```
 
-The production code and bounded AWS surface implement these boundaries. The controlled first-use request and exact idempotent replay completed the Lambda-to-Bedrock-to-CockroachDB path. The Managed MCP connection shown with a dashed line remains a planned verification boundary, not a completed integration claim.
+The production code and bounded AWS surface implement these boundaries. The controlled first-use request and exact idempotent replay completed the Lambda-to-Bedrock-to-CockroachDB path. The Managed MCP connection shown with a dashed line independently reverified the fixed project through `mcp:read` access only.
 
 ## Boundaries
 
 The core owns authority checks, project scope, supersession, retrieval selection, packet sections, citations, and application audit events. It does not know connection strings, AWS APIs, or MCP authentication.
 
-The CockroachDB package implements PostgreSQL-wire persistence with bounded retries for SQLSTATE `40001`. One transaction persists the handoff and performs semantic retrieval with both memory and embedding rows constrained to the same project before cosine ordering. The live query plan still requires controlled `EXPLAIN` verification.
+The CockroachDB package implements PostgreSQL-wire persistence with bounded retries for SQLSTATE `40001`. One transaction persists the handoff and performs semantic retrieval with both memory and embedding rows constrained to the same project before cosine ordering. The live schema contains the project-prefixed Distributed Vector Index. A sanitized seven-row `EXPLAIN` selected ordinary indexes, so optimizer use of the Distributed Vector Index is not claimed.
 
 Application data transactions remain distinct from schema migration. CockroachDB DDL is applied as ordered individual implicit transactions, with ordinary schema, vector-index creation, and runtime grants in separate files. The runtime identity receives no DDL authority.
 
@@ -36,7 +36,7 @@ The production path also rejects any individual embedding input over 4,000 JavaS
 
 The production slice stores evidence reference metadata, including an external URI, media type, SHA-256, and byte length. It does not upload or retain evidence bytes. S3 is excluded because it is not required for the minimum architecture.
 
-Managed MCP complements the application path. It gives an agent a visible, auditable way to inspect the same grounded data. It does not replace application authorization or relax project isolation.
+Managed MCP complements the application path. It gave the receiving agent a visible, auditable way to inspect the same grounded data and all 13 deterministic counts through read-only access. It does not replace application authorization or relax project isolation.
 
 ## API boundaries
 

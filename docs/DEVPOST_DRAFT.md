@@ -1,5 +1,16 @@
 # Devpost draft
 
+## Submission metadata
+
+- Event: CockroachDB x AWS hackathon
+- Challenge selection: agentic application using CockroachDB Cloud Managed MCP Server and Distributed Vector Indexing on AWS Lambda
+- CockroachDB tools: Cloud Managed MCP Server and Distributed Vector Indexing
+- AWS runtime: Lambda behind API Gateway
+- Embedding service: Amazon Bedrock Titan Embeddings G1
+- Repository: [github.com/CodeWever/wever-relay](https://github.com/CodeWever/wever-relay)
+- Video: [public YouTube demonstration](https://youtu.be/Q8uF24Ft6uk), 2 minutes 38 seconds
+- Demo status: deployed but currently unavailable because Lambda reserved concurrency is `0`
+
 ## Project title
 
 Wever Relay
@@ -24,7 +35,7 @@ The browser judge workflow is deliberately fixed and sanitized. Judges choose a 
 
 The domain core is TypeScript with ports for persistence and embeddings. The production adapter uses the PostgreSQL wire protocol to connect AWS Lambda to CockroachDB Cloud and retries serializable transactions on CockroachDB SQLSTATE `40001`. The complete handoff is persisted transactionally.
 
-Amazon Bedrock Titan Embeddings G1, model `amazon.titan-embed-text-v1`, creates exactly 1,536-dimensional vectors. CockroachDB stores those vectors and retrieves active memory through a project-prefixed Distributed Vector Index. API Gateway exposes an IAM-authorized production route and a separate bounded judge-demo surface backed by the same Lambda.
+Amazon Bedrock Titan Embeddings G1, model `amazon.titan-embed-text-v1`, creates exactly 1,536-dimensional vectors. CockroachDB stores those vectors and runs project-scoped cosine retrieval against a schema containing a project-prefixed Distributed Vector Index. API Gateway exposes an IAM-authorized production route and a separate bounded judge-demo surface backed by the same Lambda.
 
 Local tests use dependency injection and explicitly labeled mocks. Production claims come from the controlled live proof, not from those mocks.
 
@@ -34,9 +45,11 @@ CockroachDB is Relay's source of truth, transaction coordinator, audit store, an
 
 The verified `memory_embeddings_project_cosine_idx` Distributed Vector Index uses `project_id` as a prefix and cosine distance over `VECTOR(1536)`. Retrieval is constrained to the same project on both memory and embedding rows. A supersession view prevents obsolete records from entering active guidance.
 
+The live seven-row demonstration confirmed the index definition. Its sanitized `EXPLAIN` selected ordinary indexes rather than the Distributed Vector Index, so optimizer selection is not claimed for this small dataset.
+
 The controlled production workflow returned HTTP `201` on first use and HTTP `200` with `replayed:true` on the exact replay. A read-only CockroachDB verification confirmed all 13 expected deterministic counts and no duplicate workflow records.
 
-CockroachDB Cloud Managed MCP is the intended visible verification channel for the receiving agent. That read-only proof is still pending and must be completed before final submission claims include it.
+CockroachDB Cloud Managed MCP provided the receiving agent's independent verification channel. Through a single-cluster OAuth connection with `mcp:read` access only, it reverified the packet, acknowledgment, six active citations, superseded-memory exclusion, four audit events, deterministic identifiers, and all 13 expected counts without a database mutation.
 
 ## Challenges encountered
 
@@ -50,7 +63,8 @@ A deployed ESM bundle initially failed during module initialization because a bu
 - The exact replay returned the same deterministic handoff with `replayed:true`.
 - All 13 expected CockroachDB counts matched after replay.
 - Project isolation, supersession exclusion, packet citations, acknowledgment, and audit evidence were verified.
-- The Distributed Vector Index is live and used with mandatory project scoping.
+- The Distributed Vector Index is live with a mandatory `project_id` prefix; the seven-row planner result honestly remains unproven.
+- CockroachDB Managed MCP independently reverified the fixed project through read-only access.
 - The runtime identity and AWS policies are narrow, reviewed, and separated from operator authority.
 - The public judge workflow accepts no arbitrary project or content input and has explicit rate, quota, and shutdown controls.
 
@@ -62,8 +76,8 @@ We also learned that cost containment and security are product features. A bound
 
 ## What comes next
 
-Before submission, we will complete the single-cluster read-only CockroachDB Managed MCP proof, record the final sub-three-minute demonstration, verify the public demo from a clean browser during an approved enabled window, publish the repository, and finalize the Devpost entry. After the contest, likely extensions include stronger caller-to-project authorization, multi-tenant isolation, richer evidence connectors, and operational monitoring. These are future work, not claims about the frozen submission build.
+Before submission, we will resolve the judge-runtime decision and finalize the Devpost entry. After the contest, likely extensions include stronger caller-to-project authorization, multi-tenant isolation, richer evidence connectors, and operational monitoring. These are future work, not claims about the frozen submission build.
 
 ## Draft status
 
-This is a local draft. It has not been posted to Devpost. Managed MCP verification, the live public-demo window, repository publication, and the final video remain incomplete.
+This is a local draft. It has not been posted to Devpost. The judge-runtime decision and Devpost submission remain incomplete. The public 2-minute-38-second video and repository publication are complete.
