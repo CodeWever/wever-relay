@@ -90,7 +90,22 @@ See [Managed MCP and vector-index proof](MANAGED_MCP_AND_VECTOR_INDEX_PROOF.md) 
 
 ## Current availability
 
-The production integration proof passed, but Lambda remains deliberately disabled with reserved concurrency `0`. The public demo URL is therefore not currently available. A separate approved window is required to enable it for clean-browser verification and recording, followed by immediate restoration to concurrency `0`.
+The reduced-account judge runtime was activated on August 17, 2026 after a guarded preflight confirmed the AWS account, Lambda code hash, account concurrency ceiling of `10`, enabled API key metadata, and usage-plan controls of rate `1`, burst `1`, and `250` requests per month.
+
+- Public demo: [https://hc9og981g1.execute-api.us-west-2.amazonaws.com/demo/demo](https://hc9og981g1.execute-api.us-west-2.amazonaws.com/demo/demo)
+- Public page check: HTTP `200`
+- Public page SHA-256: `51c29111abc887d797c7ec47e0a153cd7304aebf703528fb082df59d807614c0`
+- Controlled replay: HTTP `200`, `replayed:true`
+- Replay elapsed time: `1.032928` seconds
+- Replay response SHA-256: `e12f8f38e72a6c90541d99b9cf00cd7fc84fdce81a4c4709f8e81fea0d1cd7d9`
+- API Gateway request ID: `d1daab17-5e52-4bf2-bf8b-df7bd02275da`
+- API Gateway execution ID: `CRdF0E_8PHcEcAw=`
+- API key: loaded only into process memory, cleared immediately, and never printed or persisted
+- Function-specific concurrency reservation after activation: absent
+
+The replay matched the reviewed deterministic request, packet, acknowledgment, authorized action, six active citations, superseded-memory exclusion, and four audit events. The `replayed:true` path returned the existing completed workflow before the embedding workflow, so it created no new embedding workflow. The fixed project remained `11111111-1111-4111-8111-111111111111`.
+
+The public page is available without credentials. Running the fixed sanitized workflow requires the private judge-demo API key. Judges cannot supply arbitrary project IDs or content. This approved availability window ends September 15, 2026, when reserved concurrency `0` is the required shutdown state.
 
 ## Local submission-checkpoint validation
 

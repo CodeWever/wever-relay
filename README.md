@@ -2,7 +2,7 @@
 
 Wever Relay gives AI agents durable, attributable project memory across sessions and handoffs. Instead of passing an unstructured transcript, Relay stores project-scoped facts, decisions, evidence, failed approaches, and authorized next actions, then builds a compact continuation packet whose claims cite the exact source memories.
 
-> Current deployment status, August 17, 2026: the CockroachDB schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow have completed one controlled production golden path. First use returned HTTP `201` with `replayed:false`; the exact replay returned HTTP `200` with `replayed:true`; all 13 deterministic database counts matched. CockroachDB Managed MCP independently reverified the fixed project through `mcp:read` access. The [public demonstration video](https://youtu.be/Q8uF24Ft6uk) is 2 minutes 38 seconds. Lambda is now disabled with reserved concurrency `0`, so the public demo is not currently available. Devpost submission remains incomplete.
+> Current deployment status, August 17, 2026: the CockroachDB schema, Distributed Vector Index, Lambda, API Gateway routes, Bedrock integration, and fixed judge workflow have completed one controlled production golden path. First use returned HTTP `201` with `replayed:false`; the exact replay returned HTTP `200` with `replayed:true`; all 13 deterministic database counts matched. CockroachDB Managed MCP independently reverified the fixed project through `mcp:read` access. The [public demonstration video](https://youtu.be/Q8uF24Ft6uk) is 2 minutes 38 seconds. The reduced-account judge runtime is active and the [public demo page](https://hc9og981g1.execute-api.us-west-2.amazonaws.com/demo/demo) has been verified from a clean browser session. Running the fixed workflow requires the private judge-demo API key. The availability window ends September 15, 2026. Devpost submission remains incomplete.
 
 The repository contains no pre-existing application code.
 
@@ -69,7 +69,8 @@ Each slot has a deterministic idempotency key. The first completed request persi
 - S3 is intentionally excluded; Relay stores external evidence metadata rather than evidence bytes.
 - API Gateway rate, burst, and monthly quota controls bound the judge surface.
 - The fixed 100-slot input space and replay-before-embedding behavior limit model cost.
-- Reserved concurrency `0` is the final shutdown state. It currently disables all Lambda-backed routes.
+- The reduced-account fallback has an account concurrency ceiling of `10`. API Gateway limits the judge workflow to rate `1`, burst `1`, and `250` requests per month.
+- The approved judge window ends September 15, 2026, when reserved concurrency `0` is the required shutdown state.
 
 ## Local development
 
@@ -112,11 +113,11 @@ Completed:
 - Read-only CockroachDB Managed MCP verification
 - Sanitized evidence capture
 - Public 2-minute-38-second demonstration video
+- Active public demo page verified from a clean browser
+- Fixed judge replay verified with HTTP `200`, `replayed:true`, and unchanged deterministic identifiers
 
 Still required:
 
-- Establish a separately approved judge-runtime availability window
-- Verify the public demo from a clean browser during that window
 - Complete and submit the Devpost entry
 
 ## License

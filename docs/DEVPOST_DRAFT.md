@@ -9,7 +9,9 @@
 - Embedding service: Amazon Bedrock Titan Embeddings G1
 - Repository: [github.com/CodeWever/wever-relay](https://github.com/CodeWever/wever-relay)
 - Video: [public YouTube demonstration](https://youtu.be/Q8uF24Ft6uk), 2 minutes 38 seconds
-- Demo status: deployed but currently unavailable because Lambda reserved concurrency is `0`
+- Demo: [public judge page](https://hc9og981g1.execute-api.us-west-2.amazonaws.com/demo/demo)
+- Demo status: active through September 15, 2026; running the fixed workflow requires the private judge-demo API key
+- Cost controls: reduced-account concurrency ceiling `10`, rate `1`, burst `1`, and quota `250` requests per month
 
 ## Project title
 
@@ -76,8 +78,8 @@ We also learned that cost containment and security are product features. A bound
 
 ## What comes next
 
-Before submission, we will resolve the judge-runtime decision and finalize the Devpost entry. After the contest, likely extensions include stronger caller-to-project authorization, multi-tenant isolation, richer evidence connectors, and operational monitoring. These are future work, not claims about the frozen submission build.
+Before submission, we will complete the final owner review and Devpost submission. After the contest, likely extensions include stronger caller-to-project authorization, multi-tenant isolation, richer evidence connectors, and operational monitoring. These are future work, not claims about the frozen submission build.
 
 ## Draft status
 
-This is a local draft. It has not been posted to Devpost. The judge-runtime decision and Devpost submission remain incomplete. The public 2-minute-38-second video and repository publication are complete.
+This draft is ready for final owner review. The public repository, public 2-minute-38-second video, and active judge-demo page are complete. Devpost legal representations, rules acceptance, and final submission remain owner actions.
